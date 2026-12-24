@@ -109,9 +109,11 @@ class CliTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp_dir:
             fake_bin = Path(temp_dir)
             capture_file = fake_bin / "clipboard.txt"
-            script = fake_bin / "wl-copy"
-            script.write_text("#!/bin/sh\ncat > \"$GENTUI_CLIPBOARD_FILE\"\n", encoding="utf-8")
-            script.chmod(script.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+            fake_body = "#!/bin/sh\ncat > \"$GENTUI_CLIPBOARD_FILE\"\n"
+            for name in ("pbcopy", "wl-copy", "xclip", "xsel", "clip"):
+                script = fake_bin / name
+                script.write_text(fake_body, encoding="utf-8")
+                script.chmod(script.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
             env = os.environ.copy()
             env["WAYLAND_DISPLAY"] = "wayland-test"
             env["PATH"] = str(fake_bin) + os.pathsep + env.get("PATH", "")
