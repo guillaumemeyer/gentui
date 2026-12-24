@@ -1,0 +1,63 @@
+{
+  "title": "Release notes",
+  "subtitle": "Version 1.4",
+  "layout": {"columns": 2},
+  "blocks": [
+    {
+      "type": "text",
+      "style": "ok",
+      "title": "Highlights",
+      "span": 2,
+      "body": "Layout columns, richer charts, table cell types and color themes are ready.",
+      "action": "Upgrade and run gentui.py demo to see every block"
+    },
+    {
+      "type": "tiles",
+      "title": "By the numbers",
+      "span": 2,
+      "items": [
+        {"label": "Block types", "value": 10, "detail": "+0", "tone": "neutral"},
+        {"label": "Chart kinds", "value": 9, "detail": "+2", "tone": "up"},
+        {"label": "Themes", "value": 4, "detail": "+4", "tone": "up"}
+      ]
+    },
+    {
+      "type": "table",
+      "title": "Changes",
+      "span": 2,
+      "columns": [
+        {"key": "feature", "label": "Feature"},
+        {"key": "stage", "label": "Stage", "type": "badge"},
+        {"key": "status", "label": "Status", "type": "status"},
+        {"key": "coverage", "label": "Coverage", "type": "bar", "max": 100}
+      ],
+      "rows": [
+        {"feature": "Board layout", "stage": "new", "status": "ok", "coverage": 92},
+        {"feature": "Table cell types", "stage": "new", "status": "ok", "coverage": 88},
+        {"feature": "Themes", "stage": "beta", "status": "pending", "coverage": 74},
+        {"feature": "Templates", "stage": "new", "status": "ok", "coverage": 80}
+      ]
+    },
+    {
+      "type": "chart",
+      "kind": "bar",
+      "title": "Test suite by area",
+      "labels": ["Schema", "Charts", "CLI", "Docs"],
+      "values": [42, 38, 26, 12],
+      "show_share": true
+    },
+    {
+      "type": "text",
+      "style": "info",
+      "title": "Migration",
+      "body": "Existing board JSON stays valid. New fields are optional and old goldens are refreshed.",
+      "action": "Check references/schema.md for the new fields"
+    },
+    {
+      "type": "text",
+      "style": "warn",
+      "title": "Known limit",
+      "body": "ANSI themes are opt-in and stay off in chat transcripts that strip escape codes."
+    }
+  ]
+}

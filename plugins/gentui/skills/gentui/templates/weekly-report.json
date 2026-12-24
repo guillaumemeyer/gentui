@@ -1,0 +1,70 @@
+{
+  "title": "Weekly report",
+  "subtitle": "Week 51 performance",
+  "layout": {"columns": 2},
+  "blocks": [
+    {
+      "type": "tiles",
+      "title": "Headline numbers",
+      "span": 2,
+      "items": [
+        {"label": "Revenue", "value": "$89k", "detail": "+7%", "tone": "up", "sparkline": [60, 67, 71, 78, 81, 85, 89]},
+        {"label": "Active users", "value": 12450, "detail": "+18%", "tone": "up", "sparkline": [9, 10, 10.5, 11, 11.6, 12, 12.4]},
+        {"label": "Churn", "value": "3.1%", "detail": "-0.4%", "tone": "down", "progress": 31},
+        {"label": "Open tickets", "value": 18, "detail": "-6", "tone": "down", "progress": 22}
+      ]
+    },
+    {
+      "type": "chart",
+      "kind": "bar",
+      "title": "Signups by channel",
+      "labels": ["Organic", "Referral", "Partner", "Paid"],
+      "values": [30, 45, 22, 38],
+      "target": 35,
+      "show_share": true
+    },
+    {
+      "type": "progress",
+      "title": "Goals",
+      "items": [
+        {"label": "Signups", "value": 74},
+        {"label": "Retention", "value": 88, "kind": "ring"},
+        {"label": "Budget", "value": 62, "kind": "gauge"}
+      ]
+    },
+    {
+      "type": "chart",
+      "kind": "line",
+      "title": "Daily revenue",
+      "labels": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+      "values": [10, 12, 11, 15, 14, 18, 17],
+      "target": 15
+    },
+    {
+      "type": "text",
+      "style": "info",
+      "title": "Takeaway",
+      "body": "Referral is the strongest channel this week. Paid signups sit just above target.",
+      "action": "Double the referral budget for next week"
+    },
+    {
+      "type": "table",
+      "title": "Channel detail",
+      "span": 2,
+      "columns": [
+        {"key": "channel", "label": "Channel"},
+        {"key": "signups", "label": "Signups", "type": "number"},
+        {"key": "delta", "label": "Change", "type": "delta"},
+        {"key": "status", "label": "Status", "type": "status"},
+        {"key": "trend", "label": "Trend", "type": "sparkline"}
+      ],
+      "rows": [
+        {"channel": "Organic", "signups": 30, "delta": "+4%", "status": "ok", "trend": [12, 15, 14, 18, 21, 24, 30]},
+        {"channel": "Referral", "signups": 45, "delta": "+12%", "status": "ok", "trend": [20, 24, 29, 31, 38, 41, 45]},
+        {"channel": "Partner", "signups": 22, "delta": "-3%", "status": "pending", "trend": [24, 25, 23, 22, 24, 21, 22]},
+        {"channel": "Paid", "signups": 38, "delta": "+6%", "status": "ok", "trend": [28, 30, 32, 31, 35, 36, 38]}
+      ],
+      "totals": {"signups": 135}
+    }
+  ]
+}

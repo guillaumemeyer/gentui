@@ -1,0 +1,75 @@
+{
+  "title": "Weekly dashboard",
+  "subtitle": "Revenue, growth and delivery at a glance",
+  "layout": {"columns": 2},
+  "blocks": [
+    {
+      "type": "tiles",
+      "title": "Key metrics",
+      "subtitle": "This week vs last week",
+      "span": 2,
+      "items": [
+        {"label": "Revenue", "value": "$89k", "detail": "+7%", "tone": "up", "sparkline": [42, 48, 51, 60, 67, 81, 89]},
+        {"label": "Users", "value": 12450, "detail": "+18%", "tone": "up", "sparkline": [8, 9, 10, 10, 11, 12, 12.4]},
+        {"label": "Churn", "value": "3.1%", "detail": "-0.4%", "tone": "down", "progress": 31},
+        {"label": "NPS", "value": 48, "detail": "steady", "tone": "neutral", "progress": 72}
+      ]
+    },
+    {
+      "type": "chart",
+      "kind": "line",
+      "title": "Signups",
+      "subtitle": "Last six months",
+      "labels": ["Jan", "Feb", "Mar", "Apr", "May", "Jun"],
+      "values": [12, 18, 15, 24, 21, 30],
+      "target": 27,
+      "annotations": [{"label": "Campaign", "x": "Apr", "y": 24}]
+    },
+    {
+      "type": "chart",
+      "kind": "donut",
+      "title": "Plan mix",
+      "items": [
+        {"label": "Starter", "value": 420},
+        {"label": "Growth", "value": 310},
+        {"label": "Scale", "value": 140},
+        {"label": "Enterprise", "value": 60}
+      ]
+    },
+    {
+      "type": "table",
+      "title": "Regions",
+      "subtitle": "Sales and status",
+      "span": 2,
+      "columns": [
+        {"key": "region", "label": "Region"},
+        {"key": "sales", "label": "Sales", "type": "number"},
+        {"key": "growth", "label": "Growth", "type": "delta"},
+        {"key": "status", "label": "Status", "type": "status"},
+        {"key": "quota", "label": "Quota", "type": "bar", "max": 1400}
+      ],
+      "rows": [
+        {"region": "North", "sales": 1200, "growth": "+7%", "status": "ok", "quota": 1200},
+        {"region": "South", "sales": 980, "growth": "+3%", "status": "pending", "quota": 980},
+        {"region": "East", "sales": 640, "growth": "-2%", "status": "failed", "quota": 640}
+      ],
+      "totals": {"sales": 2820, "quota": 2820}
+    },
+    {
+      "type": "progress",
+      "title": "Quarter goals",
+      "items": [
+        {"label": "Build", "value": 72},
+        {"label": "Review", "value": 35, "kind": "ring"},
+        {"label": "Launch", "value": 0.8, "max": 1, "kind": "gauge"}
+      ]
+    },
+    {
+      "type": "text",
+      "style": "info",
+      "title": "Next step",
+      "body": "Share this board with the team and revisit signups after the launch.",
+      "action": "Review the campaign notes"
+    }
+  ]
+}

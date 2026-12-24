@@ -1,0 +1,614 @@
+{
+  "title": "gentui showcase",
+  "subtitle": "Every block type and chart kind",
+  "blocks": [
+    {
+      "type": "tiles",
+      "title": "Weekly numbers",
+      "subtitle": "With sparkline and progress extras",
+      "items": [
+        {
+          "label": "Revenue",
+          "value": "$89k",
+          "detail": "+7%",
+          "tone": "up",
+          "sparkline": [
+            42,
+            48,
+            51,
+            60,
+            67,
+            81,
+            89
+          ]
+        },
+        {
+          "label": "Users",
+          "value": 12450,
+          "detail": "+18%",
+          "tone": "up",
+          "progress": 78
+        },
+        {
+          "label": "Churn",
+          "value": "3.1%",
+          "detail": "-0.4%",
+          "tone": "down",
+          "progress": 31
+        }
+      ]
+    },
+    {
+      "type": "chart",
+      "kind": "line",
+      "title": "Signups",
+      "labels": [
+        "Jan",
+        "Feb",
+        "Mar",
+        "Apr",
+        "May",
+        "Jun"
+      ],
+      "values": [
+        12,
+        18,
+        15,
+        24,
+        21,
+        30
+      ],
+      "target": 27,
+      "annotations": [
+        {
+          "label": "Campaign",
+          "x": "Apr",
+          "y": 24
+        },
+        {
+          "label": "Launch",
+          "x": "Jun"
+        }
+      ]
+    },
+    {
+      "type": "chart",
+      "kind": "bar",
+      "title": "Sales by region",
+      "labels": [
+        "North",
+        "South",
+        "East",
+        "West"
+      ],
+      "values": [
+        30,
+        45,
+        22,
+        38
+      ],
+      "target": 35,
+      "show_share": true
+    },
+    {
+      "type": "chart",
+      "kind": "bar",
+      "title": "Revenue mix",
+      "labels": [
+        "Q1",
+        "Q2",
+        "Q3"
+      ],
+      "series": [
+        {
+          "name": "Core",
+          "values": [
+            22,
+            26,
+            30
+          ]
+        },
+        {
+          "name": "Add-ons",
+          "values": [
+            9,
+            11,
+            13
+          ]
+        },
+        {
+          "name": "Services",
+          "values": [
+            6,
+            8,
+            9
+          ]
+        }
+      ],
+      "stacked": true
+    },
+    {
+      "type": "chart",
+      "kind": "bar",
+      "title": "Growth by team",
+      "items": [
+        {
+          "label": "Core",
+          "value": 24,
+          "tone": "up"
+        },
+        {
+          "label": "Growth",
+          "value": 18,
+          "tone": "up"
+        },
+        {
+          "label": "Platform",
+          "value": 9,
+          "tone": "down"
+        }
+      ]
+    },
+    {
+      "type": "chart",
+      "kind": "scatter",
+      "title": "Ad spend and signups",
+      "labels": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E",
+        "F"
+      ],
+      "values": [
+        2,
+        4,
+        3,
+        6,
+        5,
+        9
+      ]
+    },
+    {
+      "type": "chart",
+      "kind": "histogram",
+      "title": "Response times",
+      "values": [
+        1,
+        2,
+        2,
+        3,
+        4,
+        5,
+        5,
+        5,
+        8,
+        9,
+        10
+      ]
+    },
+    {
+      "type": "chart",
+      "kind": "sparkline",
+      "title": "Trends",
+      "series": [
+        {
+          "name": "signups",
+          "values": [
+            1,
+            3,
+            2,
+            8,
+            5,
+            9,
+            7
+          ]
+        },
+        {
+          "name": "churn",
+          "values": [
+            5,
+            4,
+            4,
+            3,
+            3,
+            2,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "type": "chart",
+      "kind": "range",
+      "title": "Quarterly range",
+      "labels": [
+        "Q1",
+        "Q2",
+        "Q3"
+      ],
+      "series": [
+        {
+          "name": "min-max",
+          "values": [
+            [
+              10,
+              20
+            ],
+            [
+              15,
+              30
+            ],
+            [
+              12,
+              25
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "type": "chart",
+      "kind": "waterfall",
+      "title": "Cash flow",
+      "items": [
+        {
+          "label": "Revenue",
+          "value": 120
+        },
+        {
+          "label": "Costs",
+          "value": -45
+        },
+        {
+          "label": "Tax",
+          "value": -15
+        }
+      ]
+    },
+    {
+      "type": "chart",
+      "kind": "heatmap",
+      "title": "Activity",
+      "rows": [
+        "Mon",
+        "Tue",
+        "Wed",
+        "Thu",
+        "Fri"
+      ],
+      "columns": [
+        "W1",
+        "W2",
+        "W3",
+        "W4"
+      ],
+      "values": [
+        [
+          1,
+          2,
+          4,
+          6
+        ],
+        [
+          0,
+          3,
+          5,
+          5
+        ],
+        [
+          2,
+          4,
+          4,
+          8
+        ],
+        [
+          1,
+          1,
+          3,
+          4
+        ],
+        [
+          0,
+          2,
+          2,
+          3
+        ]
+      ]
+    },
+    {
+      "type": "chart",
+      "kind": "donut",
+      "title": "Plan mix",
+      "items": [
+        {
+          "label": "Starter",
+          "value": 420
+        },
+        {
+          "label": "Growth",
+          "value": 310
+        },
+        {
+          "label": "Scale",
+          "value": 140
+        },
+        {
+          "label": "Enterprise",
+          "value": 60
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "title": "Service health",
+      "subtitle": "Grouped headers and every cell type",
+      "columns": [
+        {
+          "key": "service",
+          "label": "Service"
+        },
+        {
+          "key": "reqs",
+          "label": "Reqs",
+          "type": "number"
+        },
+        {
+          "key": "status",
+          "label": "Status",
+          "type": "status",
+          "group": "Health"
+        },
+        {
+          "key": "change",
+          "label": "Change",
+          "type": "delta",
+          "group": "Health"
+        },
+        {
+          "key": "load",
+          "label": "Load",
+          "type": "bar",
+          "max": 100,
+          "group": "Capacity"
+        },
+        {
+          "key": "trend",
+          "label": "Trend",
+          "type": "sparkline",
+          "group": "Capacity"
+        },
+        {
+          "key": "tier",
+          "label": "Tier",
+          "type": "badge"
+        }
+      ],
+      "rows": [
+        {
+          "service": "Payments",
+          "status": "ok",
+          "change": "+4.2%",
+          "load": 82,
+          "trend": [
+            40,
+            42,
+            45,
+            44,
+            48,
+            52,
+            55
+          ],
+          "tier": "critical",
+          "reqs": 1240
+        },
+        {
+          "service": "Auth",
+          "status": "ok",
+          "change": "+0.8%",
+          "load": 64,
+          "trend": [
+            30,
+            31,
+            30,
+            32,
+            33,
+            33,
+            34
+          ],
+          "tier": "critical",
+          "reqs": 980
+        },
+        {
+          "service": "Webhooks",
+          "status": "pending",
+          "change": "-1.1%",
+          "load": 71,
+          "trend": [
+            55,
+            51,
+            49,
+            50,
+            47,
+            45,
+            46
+          ],
+          "tier": "standard",
+          "reqs": 640
+        },
+        {
+          "service": "Reports",
+          "status": "failed",
+          "change": "-4.6%",
+          "load": 38,
+          "trend": [
+            60,
+            58,
+            55,
+            50,
+            44,
+            41,
+            38
+          ],
+          "tier": "standard",
+          "reqs": 210
+        }
+      ],
+      "totals": {
+        "load": 255,
+        "reqs": 3070
+      }
+    },
+    {
+      "type": "timeline",
+      "title": "Plan",
+      "items": [
+        {
+          "date": "2026-01-06",
+          "title": "Launch",
+          "detail": "Ship version 1 to three agents."
+        },
+        {
+          "date": "2026-01-20",
+          "title": "Iterate",
+          "detail": "Add feedback from real boards."
+        },
+        {
+          "date": "2026-02-03",
+          "title": "Scale",
+          "detail": "Publish templates and themes."
+        }
+      ]
+    },
+    {
+      "type": "flow",
+      "title": "Render flow",
+      "steps": [
+        {
+          "id": "a",
+          "label": "Build JSON",
+          "detail": "Blocks, layout and spans"
+        },
+        {
+          "id": "b",
+          "label": "Validate",
+          "detail": "Check fields and values"
+        },
+        {
+          "id": "c",
+          "label": "Render text",
+          "detail": "Draw blocks and diagrams"
+        },
+        {
+          "id": "d",
+          "label": "Show in transcript"
+        }
+      ],
+      "edges": [
+        {
+          "from": "a",
+          "to": "b"
+        },
+        {
+          "from": "b",
+          "to": "c",
+          "label": "ok"
+        },
+        {
+          "from": "b",
+          "to": "a",
+          "label": "fix"
+        },
+        {
+          "from": "c",
+          "to": "d"
+        }
+      ]
+    },
+    {
+      "type": "progress",
+      "title": "Progress",
+      "items": [
+        {
+          "label": "Build",
+          "value": 72
+        },
+        {
+          "label": "Review",
+          "value": 35,
+          "kind": "ring"
+        },
+        {
+          "label": "Launch",
+          "value": 0.8,
+          "max": 1,
+          "kind": "gauge"
+        }
+      ]
+    },
+    {
+      "type": "mermaid",
+      "title": "Mermaid example",
+      "source": "graph LR\n  A[Input] --> B[gentui]\n  B --> C[Text board]"
+    },
+    {
+      "type": "photos",
+      "title": "Photos",
+      "items": [
+        {
+          "title": "Team offsite",
+          "credit": "Photo: Jane",
+          "url": "https://example.com/offsite"
+        }
+      ]
+    },
+    {
+      "type": "sources",
+      "title": "Sources",
+      "items": [
+        {
+          "title": "termaid",
+          "url": "https://github.com/fasouto/termaid",
+          "note": "MIT-licensed terminal Mermaid renderer."
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "style": "info",
+      "title": "Info callout",
+      "body": "Callouts add a tone marker and an optional action line.",
+      "action": "Try --compact or --cozy to change spacing"
+    },
+    {
+      "type": "text",
+      "style": "warn",
+      "title": "Warn callout",
+      "body": "Themes are opt-in so chat transcripts keep their default look."
+    },
+    {
+      "type": "text",
+      "style": "ok",
+      "title": "OK callout",
+      "body": "Every run is static and deterministic."
+    },
+    {
+      "type": "text",
+      "style": "error",
+      "title": "Error callout",
+      "body": "The renderer rejects unknown fields with a clear message."
+    },
+    {
+      "type": "text",
+      "title": "Plain text",
+      "body": "Plain paragraphs wrap to the panel width without a marker or rail."
+    },
+    {
+      "type": "text",
+      "style": "note",
+      "title": "Note",
+      "body": "This board is static. Run the same command again to get the same bytes."
+    }
+  ]
+}

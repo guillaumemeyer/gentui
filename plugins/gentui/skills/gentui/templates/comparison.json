@@ -1,0 +1,76 @@
+{
+  "title": "Quarter comparison",
+  "subtitle": "Q1 vs Q2 performance",
+  "layout": {"columns": 2},
+  "blocks": [
+    {
+      "type": "table",
+      "title": "Metric comparison",
+      "span": 2,
+      "columns": [
+        {"key": "metric", "label": "Metric"},
+        {"key": "q1", "label": "Q1", "type": "number", "group": "Q1"},
+        {"key": "q1_status", "label": "Status", "type": "status", "group": "Q1"},
+        {"key": "q2", "label": "Q2", "type": "number", "group": "Q2"},
+        {"key": "q2_status", "label": "Status", "type": "status", "group": "Q2"},
+        {"key": "change", "label": "Change", "type": "delta"}
+      ],
+      "rows": [
+        {"metric": "Revenue", "q1": 420, "q1_status": "ok", "q2": 510, "q2_status": "ok", "change": "+21%"},
+        {"metric": "Users", "q1": 8400, "q1_status": "pending", "q2": 9800, "q2_status": "ok", "change": "+17%"},
+        {"metric": "Churn", "q1": 4.2, "q1_status": "warning", "q2": 3.4, "q2_status": "ok", "change": "-0.8"},
+        {"metric": "Tickets", "q1": 180, "q1_status": "failed", "q2": 150, "q2_status": "pending", "change": "-17%"}
+      ],
+      "totals": {"q1": 420, "q2": 510}
+    },
+    {
+      "type": "chart",
+      "kind": "bar",
+      "title": "Revenue mix by quarter",
+      "subtitle": "Stacked by product line",
+      "labels": ["Q1", "Q2", "Q3"],
+      "series": [
+        {"name": "Core", "values": [220, 260, 300]},
+        {"name": "Add-ons", "values": [90, 110, 130]},
+        {"name": "Services", "values": [60, 80, 90]}
+      ],
+      "stacked": true
+    },
+    {
+      "type": "chart",
+      "kind": "bar",
+      "title": "Growth by region",
+      "items": [
+        {"label": "North", "value": 24, "tone": "up"},
+        {"label": "South", "value": 18, "tone": "up"},
+        {"label": "East", "value": 9, "tone": "down"},
+        {"label": "West", "value": 21, "tone": "up"}
+      ],
+      "target": 15,
+      "show_share": true
+    },
+    {
+      "type": "chart",
+      "kind": "donut",
+      "title": "Revenue split",
+      "items": [
+        {"label": "Core", "value": 780},
+        {"label": "Add-ons", "value": 330},
+        {"label": "Services", "value": 230}
+      ]
+    },
+    {
+      "type": "text",
+      "style": "ok",
+      "title": "Verdict",
+      "body": "Q2 wins on revenue, users and churn. East growth needs attention.",
+      "action": "Review the East pipeline before planning Q3"
+    },
+    {
+      "type": "text",
+      "style": "note",
+      "title": "Method",
+      "body": "Numbers are rounded to the nearest unit and exclude internal trials."
+    }
+  ]
+}

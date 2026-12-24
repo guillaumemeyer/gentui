@@ -1,0 +1,77 @@
+{
+  "title": "Incident summary",
+  "subtitle": "Payments API degradation",
+  "layout": {"columns": 2},
+  "blocks": [
+    {
+      "type": "text",
+      "style": "error",
+      "title": "Status",
+      "span": 2,
+      "body": "Error rates peaked at 6.2% between 09:10 and 09:40 UTC. Service is stable now.",
+      "action": "Publish the postmortem within 48 hours"
+    },
+    {
+      "type": "tiles",
+      "title": "Impact",
+      "span": 2,
+      "items": [
+        {"label": "Uptime", "value": "99.82%", "detail": "-0.11%", "tone": "down", "progress": 82},
+        {"label": "Error rate", "value": "0.18%", "detail": "-6.0 pts", "tone": "up", "progress": 18},
+        {"label": "MTTR", "value": "34m", "detail": "-8m", "tone": "up", "progress": 34}
+      ]
+    },
+    {
+      "type": "timeline",
+      "title": "Timeline",
+      "items": [
+        {"date": "09:04", "title": "Deploy", "detail": "Payments v2.14 rolled out."},
+        {"date": "09:10", "title": "Alert", "detail": "Error budget burn rate fired."},
+        {"date": "09:40", "title": "Mitigated", "detail": "Rollback completed."},
+        {"date": "10:15", "title": "Resolved", "detail": "Error rate back to baseline."}
+      ]
+    },
+    {
+      "type": "chart",
+      "kind": "line",
+      "title": "Availability",
+      "labels": ["08:30", "09:00", "09:30", "10:00", "10:30"],
+      "values": [99.96, 99.94, 99.2, 99.9, 99.99],
+      "target": 99.9,
+      "annotations": [{"label": "Deploy", "x": "09:00", "y": 99.94}]
+    },
+    {
+      "type": "table",
+      "title": "Services",
+      "span": 2,
+      "columns": [
+        {"key": "service", "label": "Service"},
+        {"key": "status", "label": "Status", "type": "status"},
+        {"key": "errors", "label": "Errors", "type": "number"},
+        {"key": "latency", "label": "p95", "type": "delta"}
+      ],
+      "rows": [
+        {"service": "Payments API", "status": "ok", "errors": 12, "latency": "-18%"},
+        {"service": "Auth", "status": "ok", "errors": 2, "latency": "+2%"},
+        {"service": "Webhooks", "status": "pending", "errors": 34, "latency": "+11%"},
+        {"service": "Reporting", "status": "failed", "errors": 120, "latency": "+40%"}
+      ],
+      "totals": {"errors": 168}
+    },
+    {
+      "type": "progress",
+      "title": "Response",
+      "items": [
+        {"label": "Rollback", "value": 100},
+        {"label": "Postmortem", "value": 40, "kind": "ring"}
+      ]
+    },
+    {
+      "type": "text",
+      "style": "warn",
+      "title": "Follow-up",
+      "body": "Add a canary gate before payment deploys and alert on webhook lag.",
+      "action": "Track actions in the incident ticket"
+    }
+  ]
+}

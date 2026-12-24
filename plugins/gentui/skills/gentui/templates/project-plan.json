@@ -1,0 +1,60 @@
+{
+  "title": "Project plan",
+  "subtitle": "Version 1 delivery",
+  "layout": {"columns": 2},
+  "blocks": [
+    {
+      "type": "tiles",
+      "title": "Plan health",
+      "span": 2,
+      "items": [
+        {"label": "Done", "value": "8/12", "detail": "+2 this week", "tone": "up", "progress": 67},
+        {"label": "Open risks", "value": 3, "detail": "-1", "tone": "down", "progress": 25},
+        {"label": "Days left", "value": 14, "detail": "on track", "tone": "neutral", "progress": 56}
+      ]
+    },
+    {
+      "type": "timeline",
+      "title": "Milestones",
+      "items": [
+        {"date": "2026-01-06", "title": "Scope freeze", "detail": "Feature list signed off."},
+        {"date": "2026-01-20", "title": "Beta", "detail": "Three pilot teams onboarded."},
+        {"date": "2026-02-03", "title": "Launch", "detail": "Docs, packaging and announcement."}
+      ]
+    },
+    {
+      "type": "progress",
+      "title": "Workstreams",
+      "items": [
+        {"label": "Core", "value": 82},
+        {"label": "Docs", "value": 55, "kind": "ring"},
+        {"label": "Release", "value": 0.4, "max": 1, "kind": "gauge"}
+      ]
+    },
+    {
+      "type": "flow",
+      "title": "Release flow",
+      "span": 2,
+      "steps": [
+        {"id": "a", "label": "Build", "detail": "Package and validate"},
+        {"id": "b", "label": "Review", "detail": "Check tests and docs"},
+        {"id": "c", "label": "Beta", "detail": "Pilot teams try it"},
+        {"id": "d", "label": "Launch"}
+      ],
+      "edges": [
+        {"from": "a", "to": "b"},
+        {"from": "b", "to": "c", "label": "ok"},
+        {"from": "b", "to": "a", "label": "fix"},
+        {"from": "c", "to": "d", "label": "go"}
+      ]
+    },
+    {
+      "type": "text",
+      "style": "warn",
+      "title": "Risk",
+      "span": 2,
+      "body": "The docs workstream lags behind core. Assign one more writer to hold the launch date.",
+      "action": "Confirm owners at Monday standup"
+    }
+  ]
+}
