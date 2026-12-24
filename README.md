@@ -222,6 +222,20 @@ python3 plugins/gentui/skills/gentui/scripts/update_vendor.py --check
 
 The test suite uses only `unittest` from the standard library. GitHub Actions runs Python 3.10 to 3.13 on Ubuntu and macOS.
 
+## Releasing
+
+Bump the version and push a tag. The default bump is minor (for example `0.1.0` to `0.2.0`):
+
+```bash
+python3 scripts/bump_version.py            # minor bump
+python3 scripts/bump_version.py patch      # or major, minor, patch, or an explicit X.Y.Z
+git commit -am "Release v0.2.0"
+git tag v0.2.0
+git push origin main --tags
+```
+
+The `release` workflow runs when a `v*` tag is pushed. It runs the tests and vendor check, fails if the tag does not match the manifests, and creates a GitHub Release with generated notes and a zip of the skill folder.
+
 ## Repository layout
 
 ```text
