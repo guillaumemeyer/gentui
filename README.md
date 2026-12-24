@@ -17,6 +17,12 @@ It turns compact JSON blocks into Unicode or ASCII text:
 
 Every run is static and deterministic. GenTUI makes no network calls. It needs Python 3.10 or later and no pip packages.
 
+## Demo
+
+![GenTUI in a Grok Build session](demo/gentui-demo.gif)
+
+One prompt builds a release dashboard inside a Grok Build session. The tapes and recording script are in `demo/`.
+
 ## Install
 
 ### Grok Build

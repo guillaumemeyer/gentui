@@ -1,0 +1,43 @@
+{
+  "title": "Release dashboard",
+  "blocks": [
+    {
+      "type": "tiles",
+      "title": "This week",
+      "items": [
+        {"label": "Revenue", "value": "$89k", "detail": "+7%", "tone": "up"},
+        {"label": "Users", "value": "12,450", "detail": "+18%", "tone": "up"},
+        {"label": "Churn", "value": "3.1%", "detail": "-0.4%", "tone": "down"}
+      ]
+    },
+    {
+      "type": "chart",
+      "kind": "bar",
+      "title": "Signups",
+      "labels": ["Mon", "Tue", "Wed", "Thu", "Fri"],
+      "values": [12, 18, 15, 24, 21]
+    },
+    {
+      "type": "progress",
+      "title": "Progress",
+      "items": [
+        {"label": "Build", "value": 72},
+        {"label": "Review", "value": 35, "kind": "ring"},
+        {"label": "Launch", "value": 0.8, "max": 1, "kind": "gauge"}
+      ]
+    },
+    {
+      "type": "flow",
+      "title": "Pipeline",
+      "steps": [
+        {"id": "a", "label": "Input"},
+        {"id": "b", "label": "gentui"},
+        {"id": "c", "label": "Text board"}
+      ],
+      "edges": [
+        {"from": "a", "to": "b"},
+        {"from": "b", "to": "c"}
+      ]
+    }
+  ]
+}
