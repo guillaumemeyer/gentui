@@ -28,9 +28,11 @@ class ChartTests(unittest.TestCase):
 
     def test_bar(self):
         block = {"type": "chart", "kind": "bar", "labels": ["A", "B"], "values": [10, 20]}
-        text = "\n".join(render_chart(block, 60))
+        text = "\n".join(render_chart(block, 60, emoji=False))
         self.assertIn("█", text)
         self.assertIn("10", text)
+        emoji_text = "\n".join(render_chart(block, 60, emoji=True))
+        self.assertIn("🟩", emoji_text)
         self.assertIn("20", text)
         ascii_text = "\n".join(render_chart(block, 60, ascii_mode=True))
         self.assertNotIn("█", ascii_text)
@@ -61,13 +63,13 @@ class ChartTests(unittest.TestCase):
 
     def test_histogram(self):
         block = {"type": "chart", "kind": "histogram", "values": [1, 2, 2, 3, 5, 8, 9], "bins": 4}
-        text = "\n".join(render_chart(block, 60))
+        text = "\n".join(render_chart(block, 60, emoji=False))
         self.assertIn("–", text)
         self.assertIn("█", text)
 
     def test_range(self):
         block = {"type": "chart", "kind": "range", "labels": ["Q1", "Q2"], "values": [[10, 20], [15, 30]]}
-        text = "\n".join(render_chart(block, 60))
+        text = "\n".join(render_chart(block, 60, emoji=False))
         self.assertIn("├", text)
         self.assertIn("┤", text)
         self.assertIn("Q1", text)
@@ -104,9 +106,12 @@ class ChartTests(unittest.TestCase):
             "kind": "line",
             "series": [{"name": "2025", "values": [1, 2]}, {"name": "2026", "values": [2, 3]}],
         }
-        text = "\n".join(render_chart(block, 60))
+        text = "\n".join(render_chart(block, 60, emoji=False))
         self.assertIn("● 2025", text)
         self.assertIn("● 2026", text)
+        emoji_text = "\n".join(render_chart(block, 60, emoji=True))
+        self.assertIn("🟦 2025", emoji_text)
+        self.assertIn("🟨 2026", emoji_text)
 
     def test_constant_values(self):
         for kind in ("line", "scatter", "bar", "sparkline", "range", "histogram"):

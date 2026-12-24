@@ -4,7 +4,14 @@ from __future__ import annotations
 
 from typing import Any
 
-from .canvas import hstack, paint
+from .canvas import (
+    EMOJI_DOWN,
+    EMOJI_EMPTY,
+    EMOJI_FILL,
+    EMOJI_NEUTRAL,
+    EMOJI_UP,
+    hstack,
+)
 from .width import display_width, pad, sanitize, truncate, wrap_text
 
 
@@ -28,7 +35,7 @@ def _progress_items(block: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 def render_progress(
-    block: dict[str, Any], width: int, ascii_mode: bool = False, color: bool = False
+    block: dict[str, Any], width: int, ascii_mode: bool = False, emoji: bool = True
 ) -> list[str]:
     """Render bar, ring and gauge progress indicators."""
     lines: list[str] = []
@@ -48,17 +55,9 @@ def render_progress(
             ring = f"({ring_char})"
             available_label = max(1, width - display_width(ring) - percent_width - 2)
             label_text = truncate(label, available_label, "..." if ascii_mode else "…")
-            plain_line = f"{label_text} {ring} {percent_text}"
-            if color:
-                line = (
-                    f"{paint(label_text, '1', color)} "
-                    f"{paint(ring, '36', color)} "
-                    f"{paint(percent_text, '1', color)}"
-                )
-            else:
-                line = plain_line
-            if display_width(plain_line) > width:
-                line = truncate(plain_line, width)
+            line = f"{label_text} {ring} {percent_text}"
+            if display_width(line) > width:
+                line = truncate(line, width)
             lines.append(line)
             continue
 
@@ -71,23 +70,21 @@ def render_progress(
         fixed = display_width(label_text) + overhead + 1
         bar_width = max(1, min(30, width - fixed))
         filled = round(fraction * bar_width)
-        fill_char = "#" if ascii_mode else BAR_FILL
-        empty_char = "." if ascii_mode else BAR_EMPTY
-        bar = fill_char * filled + empty_char * (bar_width - filled)
-        plain_line = f"{label_text} {bracket_open}{bar}{bracket_close} {percent_text}"
-        if color:
-            line = (
-                f"{paint(label_text, '1', color)} "
-                f"{paint(bracket_open, '36', color)}"
-                f"{paint(fill_char * filled, '32', color)}"
-                f"{paint(empty_char * (bar_width - filled), '2', color)}"
-                f"{paint(bracket_close, '36', color)} "
-                f"{paint(percent_text, '1', color)}"
+        if emoji and not ascii_mode and bar_width >= 2:
+            segments = bar_width // 2
+            filled_segments = round(fraction * segments)
+            bar = (
+                EMOJI_FILL * filled_segments
+                + EMOJI_EMPTY * (segments - filled_segments)
+                + " " * (bar_width - 2 * segments)
             )
         else:
-            line = plain_line
-        if display_width(plain_line) > width:
-            line = truncate(plain_line, width)
+            fill_char = "#" if ascii_mode else BAR_FILL
+            empty_char = "." if ascii_mode else BAR_EMPTY
+            bar = fill_char * filled + empty_char * (bar_width - filled)
+        line = f"{label_text} {bracket_open}{bar}{bracket_close} {percent_text}"
+        if display_width(line) > width:
+            line = truncate(line, width)
         lines.append(line)
     return lines or [""]
 
@@ -105,83 +102,64 @@ def _format_value(value: Any) -> str:
 
 
 def _tile_box(
-    item: dict[str, Any], box_width: int, ascii_mode: bool, color: bool
+    item: dict[str, Any], box_width: int, ascii_mode: bool, emoji: bool
 ) -> list[str]:
     inner = max(1, box_width - 4)
     ellipsis = "..." if ascii_mode else "…"
     label_lines = wrap_text(sanitize(item["label"]), inner)
-    value_text = _format_value(item["value"])
-    value_lines = wrap_text(value_text, inner)
+    value_lines = wrap_text(_format_value(item["value"]), inner)
     detail = sanitize(item.get("detail", ""))
     detail_lines: list[str] = []
-    detail_code = "2"
+    use_emoji = emoji and not ascii_mode
     if detail:
         tone = item.get("tone")
         prefix = ""
         if tone == "up":
-            prefix = "^ " if ascii_mode else "▲ "
-            detail_code = "32"
+            prefix = EMOJI_UP + " " if use_emoji else ("^ " if ascii_mode else "▲ ")
         elif tone == "down":
-            prefix = "v " if ascii_mode else "▼ "
-            detail_code = "31"
+            prefix = EMOJI_DOWN + " " if use_emoji else ("v " if ascii_mode else "▼ ")
         elif tone == "neutral":
-            prefix = "- " if ascii_mode else "• "
+            prefix = EMOJI_NEUTRAL + " " if use_emoji else ("- " if ascii_mode else "• ")
         detail_lines = wrap_text(detail, inner, initial_indent=prefix, subsequent_indent="")
 
-    content: list[tuple[str, str, str]] = []
-    content.extend((line, "left", "2") for line in label_lines)
-    content.extend((line, "center", "1") for line in value_lines)
-    content.extend((line, "left", detail_code) for line in detail_lines)
     if ascii_mode:
-        top = "+" + "-" * (box_width - 2) + "+"
-        bottom = top
+        border_top = "+" + "-" * (box_width - 2) + "+"
+        border_bottom = border_top
         vt = "|"
     else:
-        top = "╭" + "─" * (box_width - 2) + "╮"
-        bottom = "╰" + "─" * (box_width - 2) + "╯"
+        border_top = "╭" + "─" * (box_width - 2) + "╮"
+        border_bottom = "╰" + "─" * (box_width - 2) + "╯"
         vt = "│"
-    border_top = (
-        paint("+", "36", color)
-        + paint("-" * (box_width - 2), "36", color)
-        + paint("+", "36", color)
-        if ascii_mode
-        else paint("╭", "36", color)
-        + paint("─" * (box_width - 2), "36", color)
-        + paint("╮", "36", color)
-    )
-    border_bottom = (
-        paint("+", "36", color)
-        + paint("-" * (box_width - 2), "36", color)
-        + paint("+", "36", color)
-        if ascii_mode
-        else paint("╰", "36", color)
-        + paint("─" * (box_width - 2), "36", color)
-        + paint("╯", "36", color)
-    )
-    vt_painted = paint(vt, "36", color)
+
+    content: list[tuple[str, str]] = []
+    content.extend((line, "left") for line in label_lines)
+    content.extend((line, "center") for line in value_lines)
+    content.extend((line, "left") for line in detail_lines)
     lines = [border_top]
-    for text, align, code in content:
+    for text, align in content:
         clipped = truncate(text, inner, ellipsis)
         padded = pad(clipped, inner, align)
-        lines.append(
-            vt_painted + " " + paint(padded, code, color) + " " + vt_painted
-        )
+        lines.append(vt + " " + padded + " " + vt)
     lines.append(border_bottom)
     return lines
 
 
 def render_tiles(
-    block: dict[str, Any], width: int, ascii_mode: bool = False, color: bool = False
+    block: dict[str, Any], width: int, ascii_mode: bool = False, emoji: bool = True
 ) -> list[str]:
     """Render summary cards side by side."""
     items: list[dict[str, Any]] = list(block["items"])
     natural = 0
+    use_emoji = emoji and not ascii_mode
     for item in items:
         detail = sanitize(item.get("detail", ""))
+        detail_prefix_width = 0
+        if use_emoji and detail and item.get("tone") in ("up", "down", "neutral"):
+            detail_prefix_width = display_width(EMOJI_UP + " ")
         chunks = [
             sanitize(item["label"]),
             _format_value(item["value"]),
-            detail,
+            (" " * detail_prefix_width) + detail,
         ]
         natural = max(natural, max(display_width(chunk) for chunk in chunks) + 4)
     box_width = max(8, min(natural, width))
@@ -198,7 +176,7 @@ def render_tiles(
     rows: list[str] = []
     for start in range(0, len(items), columns):
         group = items[start : start + columns]
-        boxes = [_tile_box(item, box_width, ascii_mode, color) for item in group]
+        boxes = [_tile_box(item, box_width, ascii_mode, emoji) for item in group]
         if len(rows):
             rows.append("")
         rows.extend(hstack(boxes, gap=1))

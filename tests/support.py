@@ -21,8 +21,8 @@ from gentui_lib.render import render_document  # noqa: E402
 from gentui_lib.width import display_width, strip_ansi  # noqa: E402
 
 
-def render(data, width=80, ascii_mode=False, color=False):
-    return render_document(data, width=width, ascii_mode=ascii_mode, color=color)
+def render(data, width=80, ascii_mode=False, emoji=False):
+    return render_document(data, width=width, ascii_mode=ascii_mode, emoji=emoji)
 
 
 def assert_fits(testcase, text, width):

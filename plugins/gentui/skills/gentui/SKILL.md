@@ -14,7 +14,7 @@ No block saves state. Every run gives the same bytes for the same input and widt
 Resolve `<skill-dir>` to the directory that holds this `SKILL.md`.
 
 ```bash
-python3 <skill-dir>/scripts/gentui.py render <file|-> [--width N] [--ascii] [--no-color] [--copy]
+python3 <skill-dir>/scripts/gentui.py render <file|-> [--width N] [--ascii] [--no-emoji] [--copy]
 python3 <skill-dir>/scripts/gentui.py mermaid <file|-> [--width N] [--ascii] [--copy]
 ```
 
@@ -22,7 +22,7 @@ python3 <skill-dir>/scripts/gentui.py mermaid <file|-> [--width N] [--ascii] [--
 - `mermaid` takes raw Mermaid source.
 - `--width N` sets the output width in cells. Omit it to use `COLUMNS`, the terminal size or 80.
 - `--ascii` uses `+ - |` and ASCII arrows.
-- Color is on by default: cyan headings and borders, dim labels, bold values, green and red tones, and colored tables, charts, progress bars, flows and notes. Pass `--no-color` for plain text. `--color` is still accepted. Mermaid stays plain.
+- Emoji accents are on by default for data markers: `🟢` up, `🔴` down, `⚪` neutral, `🟩`/`⬜` fills, `🟥` negative bars, colored chart legends and table trend markers. Headings and borders stay plain box-drawing. Pass `--no-emoji` for plain text. `--emoji` is still accepted. `--ascii` keeps output ASCII and turns off emoji accents. Mermaid stays plain.
 - `--copy` also copies the rendered output to the system clipboard. Use it only when the user asks to copy.
 
 ## Workflow
@@ -41,7 +41,7 @@ python3 <skill-dir>/scripts/gentui.py render - --width 80 <<'JSON'
 JSON
 ```
 
-3. Show the script output verbatim in one fenced `text` code block. Do not redraw, edit or reflow it.
+3. Show the script output verbatim in one fenced `text` code block. Do not redraw, edit or reflow it. Keep the emoji accents.
 4. Tell the user how to copy it in this host:
    - Grok Build: the `[Copy]` button under the block, or `y` in the viewer.
    - Claude Code: `/copy` and pick the code block.

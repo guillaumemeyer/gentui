@@ -99,16 +99,16 @@ def copy_to_clipboard(text: str) -> tuple[bool, str]:
     return False, "; ".join(errors) or "no clipboard tool available"
 
 
-def _add_common(parser: argparse.ArgumentParser, allow_color: bool = True) -> None:
+def _add_common(parser: argparse.ArgumentParser, allow_emoji: bool = True) -> None:
     parser.add_argument("input", help="JSON file path, or - for stdin")
     parser.add_argument("--width", type=int, default=None, help="output width in cells (default: COLUMNS or 80)")
     parser.add_argument("--ascii", action="store_true", help="use ASCII-only output")
-    if allow_color:
+    if allow_emoji:
         parser.add_argument(
-            "--color",
+            "--emoji",
             action=argparse.BooleanOptionalAction,
             default=True,
-            help="use ANSI color (default); --no-color disables it",
+            help="use emoji color accents (default); --no-emoji disables them",
         )
     parser.add_argument("--copy", action="store_true", help="also copy the rendered output to the clipboard")
 
@@ -122,7 +122,7 @@ def build_parser() -> argparse.ArgumentParser:
     render_parser = subparsers.add_parser("render", help="render a block or board JSON file")
     _add_common(render_parser)
     mermaid_parser = subparsers.add_parser("mermaid", help="render a Mermaid source file")
-    _add_common(mermaid_parser, allow_color=False)
+    _add_common(mermaid_parser, allow_emoji=False)
     return parser
 
 
@@ -152,8 +152,8 @@ def main(argv: list[str] | None = None) -> int:
     try:
         document = _load_document(args.command, raw)
         ascii_mode = bool(args.ascii)
-        color = bool(getattr(args, "color", False))
-        output = render_document(document, width=width, ascii_mode=ascii_mode, color=color)
+        emoji = bool(getattr(args, "emoji", False))
+        output = render_document(document, width=width, ascii_mode=ascii_mode, emoji=emoji)
     except ValidationError as error:
         print(f"gentui: {error}", file=sys.stderr)
         return 1

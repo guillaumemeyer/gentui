@@ -48,27 +48,30 @@ class CliTests(unittest.TestCase):
             self.assertEqual(completed.returncode, 0, completed.stderr)
             self.assertTrue(completed.stdout.strip())
 
-    def test_color_default_and_no_color_strip_equivalence(self):
-        colored = run_cli(["render", str(EXAMPLES_DIR / "table.json"), "--width", "80"])
+    def test_emoji_default_and_no_emoji(self):
+        decorated = run_cli(["render", str(EXAMPLES_DIR / "tour.json"), "--width", "80"])
         explicit = run_cli(
-            ["render", str(EXAMPLES_DIR / "table.json"), "--width", "80", "--color"]
+            ["render", str(EXAMPLES_DIR / "tour.json"), "--width", "80", "--emoji"]
         )
         plain = run_cli(
-            ["render", str(EXAMPLES_DIR / "table.json"), "--width", "80", "--no-color"]
+            ["render", str(EXAMPLES_DIR / "tour.json"), "--width", "80", "--no-emoji"]
         )
-        self.assertEqual(colored.returncode, 0)
+        self.assertEqual(decorated.returncode, 0)
         self.assertEqual(explicit.returncode, 0)
         self.assertEqual(plain.returncode, 0)
-        self.assertIn("\x1b[", colored.stdout)
-        self.assertEqual(explicit.stdout, colored.stdout)
+        self.assertNotIn("\x1b[", decorated.stdout)
+        self.assertIn("🟢", decorated.stdout)
+        self.assertEqual(explicit.stdout, decorated.stdout)
         self.assertNotIn("\x1b[", plain.stdout)
-        self.assertEqual(strip_ansi(colored.stdout), plain.stdout)
+        self.assertNotIn("🟢", plain.stdout)
+        self.assertEqual(strip_ansi(plain.stdout), plain.stdout)
 
     def test_ascii_option(self):
         completed = run_cli(["render", str(EXAMPLES_DIR / "table.json"), "--width", "60", "--ascii"])
         self.assertEqual(completed.returncode, 0)
         self.assertNotIn("┌", completed.stdout)
         self.assertIn("+", completed.stdout)
+        self.assertTrue(strip_ansi(completed.stdout).isascii())
 
     def test_errors(self):
         cases = [

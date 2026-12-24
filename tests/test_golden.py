@@ -1,7 +1,7 @@
 import json
 import unittest
 
-from support import EXAMPLES_DIR, GOLDEN_DIR, assert_fits, assert_no_ansi, render, strip_ansi
+from support import EXAMPLES_DIR, GOLDEN_DIR, assert_fits, assert_no_ansi, render
 
 
 class GoldenTests(unittest.TestCase):
@@ -27,30 +27,39 @@ class GoldenTests(unittest.TestCase):
                         assert_fits(self, text, width)
                         assert_no_ansi(self, text)
 
-    def test_deterministic_and_color_safe(self):
+    def test_deterministic_and_ansi_free(self):
         data = json.loads((EXAMPLES_DIR / "tour.json").read_text(encoding="utf-8"))
         first = render(data, width=80)
         second = render(data, width=80)
         self.assertEqual(first, second)
-        colored = render(data, width=80, color=True)
-        self.assertNotEqual(colored, first)
-        self.assertIn("\x1b[", colored)
+        decorated = render(data, width=80, emoji=True)
+        self.assertNotEqual(decorated, first)
+        self.assertIn("🟢", decorated)
+        self.assertNotIn("\x1b", decorated)
 
-    def test_color_strips_to_plain_and_fits(self):
+    def test_emoji_accents_and_fits(self):
         for name in ("tour.json", "charts.json", "table.json"):
             data = json.loads((EXAMPLES_DIR / name).read_text(encoding="utf-8"))
             for width in (40, 80, 120):
                 for ascii_mode in (False, True):
                     with self.subTest(example=name, width=width, ascii=ascii_mode):
                         plain = render(data, width=width, ascii_mode=ascii_mode)
-                        colored = render(
+                        decorated = render(
                             data,
                             width=width,
                             ascii_mode=ascii_mode,
-                            color=True,
+                            emoji=True,
                         )
-                        self.assertEqual(strip_ansi(colored), plain)
-                        assert_fits(self, colored, width)
+                        assert_no_ansi(self, plain)
+                        assert_no_ansi(self, decorated)
+                        assert_fits(self, decorated, width)
+                        if ascii_mode:
+                            self.assertTrue(decorated.isascii())
+                            self.assertEqual(decorated, plain)
+                        elif name in ("tour.json", "charts.json"):
+                            self.assertNotEqual(decorated, plain)
+                        else:
+                            self.assertEqual(decorated, plain)
 
 
 if __name__ == "__main__":

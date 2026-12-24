@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from .canvas import paint
+from .canvas import EMOJI_DOWN, EMOJI_NEUTRAL, EMOJI_UP
 from .width import display_width, pad, sanitize, truncate, wrap_text
 
 
@@ -39,7 +39,7 @@ def _natural_align(column: dict[str, Any], rows: list[dict[str, Any]]) -> str:
 
 
 def render_table(
-    block: dict[str, Any], width: int, ascii_mode: bool = False, color: bool = False
+    block: dict[str, Any], width: int, ascii_mode: bool = False, emoji: bool = True
 ) -> list[str]:
     """Render a table block as box-drawn lines."""
     width = max(4, width)
@@ -88,6 +88,22 @@ def render_table(
         if not formatted_totals[0] and total_label:
             formatted_totals[0] = total_label
 
+    use_emoji = emoji and not ascii_mode
+
+    def tone_emoji(text: str) -> str:
+        if text.startswith("▲ "):
+            return EMOJI_UP + " " + text[2:]
+        if text.startswith("▼ "):
+            return EMOJI_DOWN + " " + text[2:]
+        if text.startswith("• "):
+            return EMOJI_NEUTRAL + " " + text[2:]
+        return text
+
+    if use_emoji:
+        formatted_rows = [[tone_emoji(cell) for cell in row] for row in formatted_rows]
+        if formatted_totals is not None:
+            formatted_totals = [tone_emoji(cell) for cell in formatted_totals]
+
     natural: list[int] = []
     for index, header in enumerate(headers):
         values = [display_width(header)]
@@ -121,23 +137,14 @@ def render_table(
     def border(left: str, mid: str, right: str, horizontal: str) -> str:
         return left + mid.join(horizontal * (w + 2) for w in widths) + right
 
-    def render_row(cells: list[str], style_code: str | None = None) -> str:
+    def render_row(cells: list[str]) -> str:
         parts = []
         for index, cell in enumerate(cells):
             clipped = truncate(cell, widths[index], ellipsis)
             padded = " " + pad(clipped, widths[index], aligns[index]) + " "
             parts.append(padded)
         bar = "|" if ascii_mode else "│"
-        if not color:
-            return bar + bar.join(parts) + bar
-        painted_bar = paint(bar, "36", True)
-        painted_parts = [
-            paint(part, style_code, True) if style_code else part for part in parts
-        ]
-        return painted_bar + painted_bar.join(painted_parts) + painted_bar
-
-    def painted_border(value: str) -> str:
-        return paint(value, "36", color)
+        return bar + bar.join(parts) + bar
 
     if ascii_mode:
         top = border("+", "+", "+", "-")
@@ -149,21 +156,19 @@ def render_table(
         bottom = border("└", "┴", "┘", "─")
 
     lines: list[str] = [
-        painted_border(top),
-        render_row(headers, "1"),
-        painted_border(mid),
+        top,
+        render_row(headers),
+        mid,
     ]
     for row in formatted_rows:
         lines.append(render_row(row))
     if formatted_totals is not None:
-        lines.append(painted_border(mid))
-        lines.append(render_row(formatted_totals, "1"))
-    lines.append(painted_border(bottom))
+        lines.append(mid)
+        lines.append(render_row(formatted_totals))
+    lines.append(bottom)
 
     if hidden_rows:
-        for note_line in wrap_text(f"... {hidden_rows} more rows", width):
-            lines.append(paint(note_line, "2", color))
+        lines.extend(wrap_text(f"... {hidden_rows} more rows", width))
     if hidden_columns:
-        for note_line in wrap_text(f"... {hidden_columns} columns hidden", width):
-            lines.append(paint(note_line, "2", color))
+        lines.extend(wrap_text(f"... {hidden_columns} columns hidden", width))
     return lines

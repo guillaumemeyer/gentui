@@ -23,7 +23,7 @@ class TableTests(unittest.TestCase):
         return block
 
     def test_box_table(self):
-        output = "\n".join(render_table(self.make_table(), 80))
+        output = "\n".join(render_table(self.make_table(), 80, emoji=False))
         self.assertIn("┌", output)
         self.assertIn("┐", output)
         self.assertIn("│ North", output)

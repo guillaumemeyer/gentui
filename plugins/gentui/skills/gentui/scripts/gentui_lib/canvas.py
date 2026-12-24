@@ -10,14 +10,15 @@ BOX_STYLES = {
     "double": ("╔", "═", "╗", "║", "╚", "╝"),
 }
 
-RESET = "\x1b[0m"
-
-
-def paint(text: str, code: str, color: bool) -> str:
-    """Wrap text in an ANSI style when color is enabled."""
-    if not color or not text:
-        return text
-    return f"\x1b[{code}m{text}{RESET}"
+# Emoji accents give data markers visible color in plain-text chat transcripts.
+EMOJI_BAR = "🟦"
+EMOJI_UP = "🟢"
+EMOJI_DOWN = "🔴"
+EMOJI_NEUTRAL = "⚪"
+EMOJI_FILL = "🟩"
+EMOJI_EMPTY = "⬜"
+EMOJI_NEG = "🟥"
+SERIES_EMOJI = ("🟦", "🟨", "🟩", "🟥", "🟪", "🟧")
 
 
 def box(
@@ -27,7 +28,6 @@ def box(
     style: str = "round",
     pad_x: int = 1,
     pad_y: int = 0,
-    color: bool = False,
 ) -> list[str]:
     """Draw a box around content lines, wrapping when max_width is set."""
     if ascii_mode:
@@ -64,29 +64,14 @@ def box(
     bottom = bl + hz * (outer_width - 2) + br
     pad_text = " " * pad_x
     side_lines: list[str] = []
-    vt_painted = paint(vt, "36", color)
     for _ in range(max(0, pad_y)):
-        side_lines.append(
-            vt_painted + " " * (outer_width - 2) + vt_painted
-        )
+        side_lines.append(vt + " " * (outer_width - 2) + vt)
     for line in wrapped:
         side_lines.append(
-            vt_painted + pad_text + pad(line, inner_width) + pad_text + vt_painted
+            vt + pad_text + pad(line, inner_width) + pad_text + vt
         )
     for _ in range(max(0, pad_y)):
-        side_lines.append(
-            vt_painted + " " * (outer_width - 2) + vt_painted
-        )
-    top = (
-        paint(tl, "36", color)
-        + paint(hz * (outer_width - 2), "36", color)
-        + paint(tr, "36", color)
-    )
-    bottom = (
-        paint(bl, "36", color)
-        + paint(hz * (outer_width - 2), "36", color)
-        + paint(br, "36", color)
-    )
+        side_lines.append(vt + " " * (outer_width - 2) + vt)
     return [top, *side_lines, bottom]
 
 

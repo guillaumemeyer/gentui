@@ -154,7 +154,7 @@ class BlockTests(unittest.TestCase):
         ascii_note = render({"type": "text", "style": "note", "body": "hello"}, 80, ascii_mode=True)
         self.assertIn("| hello", ascii_note)
 
-    def test_tiles_and_progress_colors(self):
+    def test_tiles_and_progress_emoji(self):
         tiles = {
             "type": "tiles",
             "items": [
@@ -162,17 +162,18 @@ class BlockTests(unittest.TestCase):
                 {"label": "Down", "value": 2, "detail": "-1", "tone": "down"},
             ],
         }
-        colored_tiles = render(tiles, 80, color=True)
-        self.assertIn("\x1b[32m", colored_tiles)
-        self.assertIn("\x1b[31m", colored_tiles)
-        self.assertIn("\x1b[36m", colored_tiles)
+        emoji_tiles = render(tiles, 80, emoji=True)
+        self.assertIn("🟢", emoji_tiles)
+        self.assertIn("🔴", emoji_tiles)
+        self.assertNotIn("🟦", emoji_tiles)
+        self.assertIn("╭", emoji_tiles)
+        self.assertNotIn("\x1b", emoji_tiles)
         progress = {"type": "progress", "label": "Build", "value": 50}
-        colored_progress = render(progress, 80, color=True)
-        self.assertIn("\x1b[32m", colored_progress)
-        self.assertEqual(
-            strip_ansi(colored_progress),
-            render(progress, 80),
-        )
+        plain_progress = render(progress, 80)
+        emoji_progress = render(progress, 80, emoji=True)
+        self.assertIn("🟩", emoji_progress)
+        self.assertNotIn("\x1b", emoji_progress)
+        self.assertNotIn("🟩", plain_progress)
 
     def test_control_characters_stripped(self):
         block = {
@@ -197,10 +198,11 @@ class BlockTests(unittest.TestCase):
         ]
         for width in (20, 40, 80, 120):
             for ascii_mode in (False, True):
-                for block in blocks:
-                    text = render(block, width, ascii_mode=ascii_mode)
-                    assert_fits(self, text, width)
-                    assert_no_ansi(self, text)
+                for emoji in (False, True):
+                    for block in blocks:
+                        text = render(block, width, ascii_mode=ascii_mode, emoji=emoji)
+                        assert_fits(self, text, width)
+                        assert_no_ansi(self, text)
 
     def test_deterministic(self):
         block = {"type": "flow", "steps": [{"label": "A"}, {"label": "B"}], "edges": [{"from": "0", "to": "1"}]}

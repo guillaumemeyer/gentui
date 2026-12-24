@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 from typing import Any
 
-from .canvas import paint
+from .canvas import EMOJI_BAR, EMOJI_FILL, EMOJI_NEG, SERIES_EMOJI
 from .width import display_width, pad, sanitize, truncate, wrap_text
 
 BRAILLE_DOTS = (
@@ -23,10 +23,9 @@ SPARK_CHARS = "▁▂▃▄▅▆▇█"
 SPARK_ASCII = "_.-~^*#@"
 
 
-def _fit(plain: str, colored: str, width: int, ascii_mode: bool, color: bool) -> str:
-    if color and display_width(plain) <= width:
-        return colored
-    return truncate(plain, width, "..." if ascii_mode else "…")
+def _fit(plain: str, decorated: str, width: int, ascii_mode: bool, emoji: bool) -> str:
+    text = decorated if emoji else plain
+    return truncate(text, width, "..." if ascii_mode else "…")
 
 
 def _fmt(value: float | int) -> str:
@@ -62,9 +61,10 @@ def _render_bars(
     series: list[tuple[str, list[float | int]]],
     width: int,
     ascii_mode: bool,
-    color: bool = False,
+    emoji: bool = True,
 ) -> list[str]:
     multiple = len(series) > 1
+    use_emoji = emoji and not ascii_mode
     rows: list[tuple[str, float | int]] = []
     for index, label in enumerate(labels):
         for name, values in series:
@@ -91,19 +91,14 @@ def _render_bars(
         padded_label = pad(truncate(label, label_width), label_width)
         padded_value = pad(value_text, value_width, "right")
         plain_line = padded_label + " " + pad(bar, bar_width) + " " + padded_value
-        if color:
-            code = "31" if value < 0 else ("2" if value == 0 else "32")
-            colored_line = (
-                paint(padded_label, "2", color)
-                + " "
-                + paint(bar, code, color)
-                + " " * (bar_width - length)
-                + " "
-                + paint(padded_value, "1", color)
-            )
+        if use_emoji and bar_width >= 2:
+            segments = length // 2
+            symbol = EMOJI_NEG if value < 0 else EMOJI_FILL
+            bar_decorated = symbol * segments + " " * (bar_width - 2 * segments)
         else:
-            colored_line = plain_line
-        lines.append(_fit(plain_line, colored_line, width, ascii_mode, color))
+            bar_decorated = pad(bar, bar_width)
+        decorated = padded_label + " " + bar_decorated + " " + padded_value
+        lines.append(_fit(plain_line, decorated, width, ascii_mode, use_emoji))
     return lines
 
 
@@ -111,9 +106,10 @@ def _render_sparklines(
     series: list[tuple[str, list[float | int]]],
     width: int,
     ascii_mode: bool,
-    color: bool = False,
+    emoji: bool = True,
 ) -> list[str]:
     chars = SPARK_ASCII if ascii_mode else SPARK_CHARS
+    use_emoji = emoji and not ascii_mode
     lines: list[str] = []
     multiple = len(series) > 1
     for index, (name, values) in enumerate(series):
@@ -122,7 +118,11 @@ def _render_sparklines(
         display_name = name or (f"Series {index + 1}" if multiple else "")
         numeric = [float(value) for value in values]
         low, high = min(numeric), max(numeric)
-        prefix = f"{display_name}: " if display_name else ""
+        marker = SERIES_EMOJI[index % len(SERIES_EMOJI)] + " " if use_emoji else ""
+        if display_name:
+            prefix = f"{marker}{display_name}: " if marker else f"{display_name}: "
+        else:
+            prefix = marker
         suffix = ""
         if low != high:
             separator = ".." if ascii_mode else "–"
@@ -144,14 +144,13 @@ def _render_sparklines(
                 chars[min(len(chars) - 1, int((float(value) - low) / (high - low) * (len(chars) - 1) + 0.5))]
                 for value in sampled
             )
-        plain_line = prefix + cells + suffix
-        colored_line = prefix + paint(cells, "36", color) + paint(suffix, "2", color)
-        lines.append(_fit(plain_line, colored_line, width, ascii_mode, color))
+        line = prefix + cells + suffix
+        lines.append(truncate(line, width, "..." if ascii_mode else "…"))
     return lines or ["(no data)"]
 
 
 def _render_histogram(
-    block: dict[str, Any], width: int, ascii_mode: bool, color: bool = False
+    block: dict[str, Any], width: int, ascii_mode: bool, emoji: bool = True
 ) -> list[str]:
     values: list[float] = []
     for _, series_values in _series(block):
@@ -160,7 +159,7 @@ def _render_histogram(
         return ["(no data)"]
     low, high = min(values), max(values)
     if low == high:
-        return _render_bars([_fmt(low)], [("", [len(values)])], width, ascii_mode, color)
+        return _render_bars([_fmt(low)], [("", [len(values)])], width, ascii_mode, emoji)
     bins = block.get("bins")
     if bins is None:
         bins = min(8, max(3, round(math.sqrt(len(values)))))
@@ -179,12 +178,13 @@ def _render_histogram(
             end = high
         separator = "-" if ascii_mode else "–"
         labels.append(f"{_fmt(start)}{separator}{_fmt(end)}")
-    return _render_bars(labels, [("", counts)], width, ascii_mode, color)
+    return _render_bars(labels, [("", counts)], width, ascii_mode, emoji)
 
 
 def _render_range(
-    block: dict[str, Any], width: int, ascii_mode: bool, color: bool = False
+    block: dict[str, Any], width: int, ascii_mode: bool, emoji: bool = True
 ) -> list[str]:
+    use_emoji = emoji and not ascii_mode
     series = _series(block)
     if not series:
         return ["(no data)"]
@@ -238,20 +238,28 @@ def _render_range(
         padded_label = pad(truncate(label, label_width), label_width)
         padded_value = pad(value_text, value_width, "right")
         plain_line = padded_label + " " + pad(bar, axis_width) + " " + padded_value
-        colored_line = (
-            paint(padded_label, "2", color)
-            + " "
-            + paint(bar, "36", color)
-            + " "
-            + paint(padded_value, "1", color)
-        )
-        lines.append(_fit(plain_line, colored_line, width, ascii_mode, color))
+        if use_emoji:
+            span = end - start + 1
+            squares = span // 2
+            if squares >= 1:
+                bar_decorated = (
+                    " " * start
+                    + EMOJI_BAR * squares
+                    + " " * (axis_width - start - 2 * squares)
+                )
+            else:
+                bar_decorated = bar
+        else:
+            bar_decorated = bar
+        decorated = padded_label + " " + bar_decorated + " " + padded_value
+        lines.append(_fit(plain_line, decorated, width, ascii_mode, use_emoji))
     return lines or ["(no data)"]
 
 
 def _render_waterfall(
-    block: dict[str, Any], width: int, ascii_mode: bool, color: bool = False
+    block: dict[str, Any], width: int, ascii_mode: bool, emoji: bool = True
 ) -> list[str]:
+    use_emoji = emoji and not ascii_mode
     if "items" in block:
         items = [(sanitize(item["label"]), float(item["value"])) for item in block["items"]]
     else:
@@ -294,30 +302,30 @@ def _render_waterfall(
         padded_label = pad(truncate(label, label_width), label_width)
         padded_value = pad(value_text, value_width, "right")
         plain_line = padded_label + " " + bar + " " + padded_value
-        code = "32" if value >= 0 else "31"
-        colored_line = (
-            paint(padded_label, "2", color)
-            + " "
-            + paint(bar, code, color)
-            + " "
-            + paint(padded_value, code, color)
-        )
-        lines.append(_fit(plain_line, colored_line, width, ascii_mode, color))
-    plain_total = (
+        if use_emoji:
+            span = right - left + 1
+            squares = span // 2
+            if squares >= 1:
+                symbol = EMOJI_FILL if value >= 0 else EMOJI_NEG
+                bar_decorated = (
+                    " " * left
+                    + symbol * squares
+                    + " " * (axis_width - left - 2 * squares)
+                )
+            else:
+                bar_decorated = bar
+        else:
+            bar_decorated = bar
+        decorated = padded_label + " " + bar_decorated + " " + padded_value
+        lines.append(_fit(plain_line, decorated, width, ascii_mode, use_emoji))
+    total_line = (
         pad("Total", label_width)
         + " "
         + " " * axis_width
         + " "
         + pad(total_text, value_width, "right")
     )
-    colored_total = (
-        paint(pad("Total", label_width), "1", color)
-        + " "
-        + " " * axis_width
-        + " "
-        + paint(pad(total_text, value_width, "right"), "1", color)
-    )
-    lines.append(_fit(plain_total, colored_total, width, ascii_mode, color))
+    lines.append(truncate(total_line, width, "..." if ascii_mode else "…"))
     return lines
 
 
@@ -326,8 +334,9 @@ def _braille_chart(
     width: int,
     ascii_mode: bool,
     scatter: bool,
-    color: bool = False,
+    emoji: bool = True,
 ) -> list[str]:
+    use_emoji = emoji and not ascii_mode
     series_raw = _series(block)
     series = [(name, [float(value) for value in values]) for name, values in series_raw]
     if not series:
@@ -409,25 +418,11 @@ def _braille_chart(
         elif row_index == mid_row:
             tick = tick_labels[1]
         prefix = pad(tick, y_label_width, "right") + " " + axis_char
-        plain_line = prefix + plot_line
-        colored_line = (
-            paint(pad(tick, y_label_width, "right"), "2", color)
-            + " "
-            + paint(axis_char, "2", color)
-            + paint(plot_line, "36" if not ascii_mode else "32", color)
-        )
-        lines.append(_fit(plain_line, colored_line, width, ascii_mode, color))
+        line = prefix + plot_line
+        lines.append(truncate(line, width, "..." if ascii_mode else "…"))
 
     bottom_prefix = " " * (y_label_width + 1) + corner + horizontal * plot_width
-    lines.append(
-        _fit(
-            bottom_prefix,
-            paint(bottom_prefix, "2", color),
-            width,
-            ascii_mode,
-            color,
-        )
-    )
+    lines.append(truncate(bottom_prefix, width, "..." if ascii_mode else "…"))
 
     labels = block.get("labels")
     if labels:
@@ -465,15 +460,7 @@ def _braille_chart(
                         canvas[start_col + offset] = ch
                 occupied_until = start_col + display_width(text)
             label_line = (" " * (y_label_width + 2) + "".join(canvas)).rstrip()
-            lines.append(
-                _fit(
-                    label_line,
-                    paint(label_line, "2", color),
-                    width,
-                    ascii_mode,
-                    color,
-                )
-            )
+            lines.append(truncate(label_line, width, "..." if ascii_mode else "…"))
 
     names = [name for name, _ in series if name]
     if len(series) > 1 or names:
@@ -484,16 +471,16 @@ def _braille_chart(
         else:
             legend_names = names
         marker = "*" if ascii_mode else "●"
-        legend = "  ".join(f"{marker} {name}" for name in legend_names)
+        if use_emoji:
+            legend = "  ".join(
+                f"{SERIES_EMOJI[index % len(SERIES_EMOJI)]} {name}"
+                for index, name in enumerate(legend_names)
+            )
+        else:
+            legend = "  ".join(f"{marker} {name}" for name in legend_names)
         for legend_line in wrap_text(legend, max(1, width), subsequent_indent=""):
             lines.append(
-                _fit(
-                    legend_line,
-                    paint(legend_line, "1", color),
-                    width,
-                    ascii_mode,
-                    color,
-                )
+                truncate(legend_line, width, "..." if ascii_mode else "…")
             )
     return lines or ["(no data)"]
 
@@ -531,26 +518,26 @@ def _bresenham(x1: int, y1: int, x2: int, y2: int) -> list[tuple[int, int]]:
 
 
 def render_chart(
-    block: dict[str, Any], width: int, ascii_mode: bool = False, color: bool = False
+    block: dict[str, Any], width: int, ascii_mode: bool = False, emoji: bool = True
 ) -> list[str]:
     """Render a chart block."""
     kind = block["kind"]
     if kind == "line":
-        return _braille_chart(block, width, ascii_mode, scatter=False, color=color)
+        return _braille_chart(block, width, ascii_mode, scatter=False, emoji=emoji)
     if kind == "scatter":
-        return _braille_chart(block, width, ascii_mode, scatter=True, color=color)
+        return _braille_chart(block, width, ascii_mode, scatter=True, emoji=emoji)
     if kind == "bar":
         series_raw = _series(block)
         series = [(name, [float(v) for v in values]) for name, values in series_raw]
         count = max((len(values) for _, values in series), default=0)
         labels = _labels(block, count)
-        return _render_bars(labels, series, width, ascii_mode, color)
+        return _render_bars(labels, series, width, ascii_mode, emoji)
     if kind == "histogram":
-        return _render_histogram(block, width, ascii_mode, color)
+        return _render_histogram(block, width, ascii_mode, emoji)
     if kind == "sparkline":
-        return _render_sparklines(_series(block), width, ascii_mode, color)
+        return _render_sparklines(_series(block), width, ascii_mode, emoji)
     if kind == "range":
-        return _render_range(block, width, ascii_mode, color)
+        return _render_range(block, width, ascii_mode, emoji)
     if kind == "waterfall":
-        return _render_waterfall(block, width, ascii_mode, color)
+        return _render_waterfall(block, width, ascii_mode, emoji)
     return ["(unsupported chart)"]

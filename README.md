@@ -81,13 +81,13 @@ python3 plugins/gentui/skills/gentui/scripts/gentui.py mermaid examples/flow.mmd
 The CLI accepts a file or `-` for stdin.
 
 ```text
-gentui.py render <file|-> [--width N] [--ascii] [--no-color] [--copy]
+gentui.py render <file|-> [--width N] [--ascii] [--no-emoji] [--copy]
 gentui.py mermaid <file|-> [--width N] [--ascii] [--copy]
 ```
 
 - `--width N` sets the width in cells. Without it, GenTUI reads `COLUMNS`, the terminal size or 80.
 - `--ascii` uses ASCII borders and arrows.
-- Color is on by default. Pass `--no-color` to disable ANSI color. `--color` is still accepted. Mermaid output stays plain.
+- Emoji accents are on by default for data markers: `🟢`/`🔴`/`⚪` tones, `🟩`/`⬜` fills, `🟥` negative bars, colored chart legends and table trend markers. Headings and borders stay plain box-drawing. Pass `--no-emoji` to get plain text, or `--ascii` to keep output ASCII. `--emoji` is still accepted. Mermaid output stays plain.
 - `--copy` also copies the rendered output to the clipboard through `wl-copy`, `xclip`, `xsel`, `pbcopy` or `clip`.
 
 ## Blocks

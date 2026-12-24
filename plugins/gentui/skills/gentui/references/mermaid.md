@@ -38,7 +38,7 @@ Termaid 0.16.0 supports 19 diagram types:
 
 - `--width N` maps to termaid `--width N`. Termaid tightens spacing, then wraps labels, when a diagram is too wide.
 - `--ascii` maps to termaid `--ascii` and uses `+ - |` and ASCII arrows.
-- Mermaid output stays uncolored in version 1. The color setting does not apply to Mermaid.
+- Mermaid output stays plain in version 1. The emoji setting does not apply to Mermaid.
 
 ## Failures
 
