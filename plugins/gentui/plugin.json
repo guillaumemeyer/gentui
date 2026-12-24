@@ -1,6 +1,6 @@
 {
   "name": "gentui",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Render compact JSON blocks and Mermaid diagrams as plain terminal text.",
   "author": {
     "name": "Guillaume Meyer",
