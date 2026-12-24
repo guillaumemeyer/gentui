@@ -6,8 +6,10 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from support import ENTRY_SCRIPT, EXAMPLES_DIR, display_width, strip_ansi
+from gentui_lib import cli
 
 
 def run_cli(args, stdin_text=None, env=None):
@@ -286,6 +288,111 @@ class NewCliTests(unittest.TestCase):
         self.assertEqual(themed.returncode, 0, themed.stderr)
         self.assertIn("\x1b[", themed.stdout)
         self.assertEqual(strip_ansi(themed.stdout), completed.stdout)
+
+
+class WidthDetectionTests(unittest.TestCase):
+    def _isolated_detect(self, ancestor):
+        patches = [
+            mock.patch.dict(os.environ, {"COLUMNS": ""}),
+            mock.patch.object(cli.os, "get_terminal_size", side_effect=OSError),
+            mock.patch("builtins.open", side_effect=OSError),
+            mock.patch.object(cli, "_ancestor_terminal", return_value=ancestor),
+        ]
+        for patch in patches:
+            patch.start()
+        try:
+            return cli.detect_width()
+        finally:
+            for patch in reversed(patches):
+                patch.stop()
+
+    def test_grok_margin(self):
+        self.assertEqual(self._isolated_detect((197, "grok")), 177)
+
+    def test_claude_and_codex_margins(self):
+        self.assertEqual(self._isolated_detect((197, "claude")), 189)
+        self.assertEqual(self._isolated_detect((197, "codex")), 189)
+
+    def test_unknown_agent_margin(self):
+        self.assertEqual(self._isolated_detect((197, None)), 189)
+
+    def test_ancestor_width_near_margin_clamps_to_positive(self):
+        self.assertEqual(self._isolated_detect((3, "grok")), 1)
+
+    def test_falls_back_to_80_without_ancestor_terminal(self):
+        self.assertEqual(self._isolated_detect(None), 80)
+
+    def test_ancestor_walk_skips_process_without_tty(self):
+        parents = {100: 200, 200: 300, 300: 0}
+        ttys = {200: "?", 300: "pts/7"}
+
+        def ps_field(pid, field):
+            if field == "tty":
+                return ttys.get(pid, "")
+            if field == "comm":
+                return "grok" if pid == 300 else "bash"
+            return ""
+
+        with mock.patch.object(cli.os, "getpid", return_value=100), \
+             mock.patch.object(cli, "_parent_pid", side_effect=parents.get), \
+             mock.patch.object(cli, "_ps_field", side_effect=ps_field), \
+             mock.patch.object(cli, "_tty_columns", return_value=150) as tty_columns:
+            self.assertEqual(cli._ancestor_terminal(), (150, "grok"))
+            tty_columns.assert_called_once_with("/dev/pts/7")
+
+    def test_ancestor_walk_handles_macos_tty_name(self):
+        parents = {100: 200, 200: 0}
+
+        def ps_field(pid, field):
+            if field == "tty":
+                return "ttys003"
+            if field == "comm":
+                return "/opt/homebrew/bin/claude"
+            return ""
+
+        with mock.patch.object(cli.os, "getpid", return_value=100), \
+             mock.patch.object(cli, "_parent_pid", side_effect=parents.get), \
+             mock.patch.object(cli, "_ps_field", side_effect=ps_field), \
+             mock.patch.object(cli, "_tty_columns", return_value=120) as tty_columns:
+            self.assertEqual(cli._ancestor_terminal(), (120, "claude"))
+            tty_columns.assert_called_once_with("/dev/ttys003")
+
+    def test_agent_name_from_arguments(self):
+        def ps_field(pid, field):
+            if field == "comm":
+                return "node"
+            if field == "args":
+                return "node /usr/local/lib/node_modules/@anthropic-ai/claude-code/cli.js"
+            return ""
+
+        with mock.patch.object(cli, "_ps_field", side_effect=ps_field):
+            self.assertEqual(cli._agent_name(24), "claude")
+
+    def test_ancestor_walk_stops_without_tty(self):
+        parents = {100: 200, 200: 0}
+        with mock.patch.object(cli.os, "getpid", return_value=100), \
+             mock.patch.object(cli, "_parent_pid", side_effect=parents.get), \
+             mock.patch.object(cli, "_ps_field", return_value="?"), \
+             mock.patch.object(cli, "_tty_columns") as tty_columns:
+            self.assertIsNone(cli._ancestor_terminal())
+            tty_columns.assert_not_called()
+
+    def test_tty_columns_missing_device(self):
+        self.assertIsNone(cli._tty_columns("/dev/gentui-no-such-tty"))
+
+    @unittest.skipUnless(hasattr(os, "openpty") and cli.fcntl is not None, "needs POSIX pty")
+    def test_tty_columns_reads_pty_size(self):
+        import fcntl
+        import struct
+        import termios
+
+        master, slave = os.openpty()
+        try:
+            fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 40, 123, 0, 0))
+            self.assertEqual(cli._tty_columns(os.ttyname(slave)), 123)
+        finally:
+            os.close(master)
+            os.close(slave)
 
 
 if __name__ == "__main__":

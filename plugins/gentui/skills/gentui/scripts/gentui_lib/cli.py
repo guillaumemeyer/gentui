@@ -6,10 +6,26 @@ import argparse
 import json
 import os
 import shutil
+import struct
 import subprocess
 import sys
 from pathlib import Path
 from typing import Any
+
+try:
+    import fcntl
+    import termios
+except ImportError:  # Windows
+    fcntl = None
+    termios = None
+
+AGENT_TERMINAL_MARGINS = {
+    "grok": 20,
+    "claude": 8,
+    "codex": 8,
+}
+DEFAULT_TERMINAL_MARGIN = 8
+MAX_ANCESTORS = 16
 
 from .canvas import BOX_STYLE_NAMES
 from .mermaid_adapter import render_mermaid
@@ -30,8 +46,83 @@ TEMPLATE_INFO = {
 }
 
 
+def _tty_columns(path: str) -> int | None:
+    """Read the column count of a terminal device without using it for I/O."""
+    if fcntl is None or termios is None:
+        return None
+    flags = os.O_RDONLY | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_NOCTTY", 0)
+    try:
+        handle = os.open(path, flags)
+    except OSError:
+        return None
+    try:
+        rows, columns, _, _ = struct.unpack(
+            "HHHH", fcntl.ioctl(handle, termios.TIOCGWINSZ, b"\0" * 8)
+        )
+    except OSError:
+        return None
+    finally:
+        os.close(handle)
+    return columns if columns > 0 else None
+
+
+def _parent_pid(pid: int) -> int | None:
+    try:
+        stat = Path(f"/proc/{pid}/stat").read_text(encoding="utf-8")
+        return int(stat.rsplit(")", 1)[1].split()[1])
+    except (OSError, ValueError, IndexError):
+        pass
+    value = _ps_field(pid, "ppid")
+    return int(value) if value.isdigit() else None
+
+
+def _ps_field(pid: int, field: str) -> str:
+    try:
+        completed = subprocess.run(
+            ["ps", "-o", f"{field}=", "-p", str(pid)],
+            capture_output=True,
+            text=True,
+            timeout=2,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    return completed.stdout.strip()
+
+
+def _agent_name(pid: int) -> str | None:
+    """Name the known TUI agent process, if `pid` is one."""
+    comm = _ps_field(pid, "comm").replace("\\", "/").rsplit("/", 1)[-1].lower()
+    for agent in AGENT_TERMINAL_MARGINS:
+        if agent in comm:
+            return agent
+    for token in _ps_field(pid, "args").lower().split():
+        for part in token.replace("\\", "/").split("/"):
+            for agent in AGENT_TERMINAL_MARGINS:
+                if part == agent or part.startswith(f"{agent}-"):
+                    return agent
+    return None
+
+
+def _ancestor_terminal() -> tuple[int, str | None] | None:
+    """Find the width and agent name of the terminal that owns this process."""
+    pid = os.getpid()
+    for _ in range(MAX_ANCESTORS):
+        parent = _parent_pid(pid)
+        if not parent or parent <= 1 or parent == pid:
+            return None
+        tty = _ps_field(parent, "tty")
+        if tty and tty not in ("?", "??", "-"):
+            path = tty if tty.startswith("/") else f"/dev/{tty}"
+            columns = _tty_columns(path)
+            if columns:
+                return columns, _agent_name(parent)
+        pid = parent
+    return None
+
+
 def detect_width() -> int:
-    """Find the terminal width from COLUMNS, a TTY or the /dev/tty device."""
+    """Find the terminal width from COLUMNS, a TTY, /dev/tty or an agent's terminal."""
     env_width = os.environ.get("COLUMNS", "").strip()
     if env_width.isdigit():
         value = int(env_width)
@@ -51,6 +142,11 @@ def detect_width() -> int:
                 return size.columns
     except OSError:
         pass
+    ancestor = _ancestor_terminal()
+    if ancestor:
+        columns, agent = ancestor
+        margin = AGENT_TERMINAL_MARGINS.get(agent or "", DEFAULT_TERMINAL_MARGIN)
+        return max(1, columns - margin)
     return 80
 
 
@@ -120,7 +216,12 @@ def _add_output_options(
     allow_emoji: bool = True,
     allow_panel: bool = True,
 ) -> None:
-    parser.add_argument("--width", type=int, default=None, help="output width in cells (default: COLUMNS or 80)")
+    parser.add_argument(
+        "--width",
+        type=int,
+        default=None,
+        help="output width in cells (default: COLUMNS, the terminal, or the agent's terminal)",
+    )
     parser.add_argument("--ascii", action="store_true", help="use ASCII-only output")
     if allow_emoji:
         parser.add_argument(

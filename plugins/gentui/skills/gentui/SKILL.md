@@ -27,7 +27,7 @@ python3 <skill-dir>/scripts/gentui.py template list|<name>
 - `mermaid` takes raw Mermaid source.
 - `demo` renders the showcase board with every block type and chart kind.
 - `template list` lists bundled boards; `template <name>` prints one as JSON to adapt.
-- `--width N` sets the output width in cells. Omit it to use `COLUMNS`, the terminal size or 80.
+- `--width N` sets the output width in cells. Omit it to use `COLUMNS`, the terminal size, the calling agent's terminal minus its transcript chrome (20 cells for Grok Build, 8 for Claude Code, Codex and unknown agents), or 80.
 - `--ascii` uses `+ - |` and ASCII arrows.
 - Emoji accents are on by default for data markers: `🟢` up, `🔴` down, `🟡` warn, `⚪` neutral, `🟩`/`⬜` fills, `🟥` negative or missed bars, colored chart legends, heatmap squares and table trend markers. Panel titles and borders stay plain box-drawing. Pass `--no-emoji` for plain text. `--emoji` is still accepted. `--ascii` keeps output ASCII and turns off emoji accents. Mermaid stays plain unless a theme is active.
 - `--style` picks the panel border style. `--compact` removes blank lines between panels; `--cozy` adds blank space inside and between panels.

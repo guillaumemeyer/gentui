@@ -99,7 +99,7 @@ gentui.py demo [render options]
 gentui.py template list|<name>
 ```
 
-- `--width N` sets the width in cells. Without it, GenTUI reads `COLUMNS`, the terminal size or 80.
+- `--width N` sets the width in cells. Without it, GenTUI reads `COLUMNS`, the terminal size, the calling agent's terminal minus its transcript chrome (20 cells for Grok Build, 8 for Claude Code, Codex and unknown agents), or 80.
 - `--ascii` uses ASCII borders and arrows.
 - Emoji accents are on by default for data markers: `🟢`/`🔴`/`⚪` tones, `🟡` status warnings, `🟩`/`⬜` fills, `🟥` negative or missed bars, colored chart legends, heatmap squares and table trend markers. Panel titles and borders stay plain box-drawing. Pass `--no-emoji` to get plain text, or `--ascii` to keep output ASCII. `--emoji` is still accepted. Mermaid output stays plain unless a theme is active.
 - `--style` picks the panel border: `round` (default), `single`, `double` or `heavy`.
