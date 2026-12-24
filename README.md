@@ -39,27 +39,10 @@ One prompt builds a release dashboard inside a Grok Build session: turned panels
 grok plugin install guillaumemeyer/gentui#plugins/gentui --trust
 ```
 
-Or add the marketplace and install by name:
-
-```bash
-grok plugin marketplace add guillaumemeyer/gentui
-grok plugin install gentui
-```
-
 ### Claude Code
 
-In Claude Code:
-
-```text
-/plugin marketplace add guillaumemeyer/gentui
-/plugin install gentui@gentui
-```
-
-Or from a shell:
-
 ```bash
-claude plugin marketplace add guillaumemeyer/gentui
-claude plugin install gentui@gentui
+claude plugin install gentui --marketplace guillaumemeyer/gentui
 ```
 
 ### OpenAI Codex
