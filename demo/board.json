@@ -1,43 +1,67 @@
 {
   "title": "Release dashboard",
+  "subtitle": "Week 51 · Release 2.4",
+  "layout": {"columns": 2},
   "blocks": [
     {
       "type": "tiles",
-      "title": "This week",
+      "title": "Key metrics",
+      "subtitle": "This week vs last week",
+      "span": 2,
       "items": [
-        {"label": "Revenue", "value": "$89k", "detail": "+7%", "tone": "up"},
-        {"label": "Users", "value": "12,450", "detail": "+18%", "tone": "up"},
-        {"label": "Churn", "value": "3.1%", "detail": "-0.4%", "tone": "down"}
+        {"label": "Revenue", "value": "$89k", "detail": "+7%", "tone": "up", "sparkline": [42, 48, 51, 60, 67, 81, 89]},
+        {"label": "Users", "value": 12450, "detail": "+18%", "tone": "up", "sparkline": [8, 9, 10, 10, 11, 12, 12.4]},
+        {"label": "Churn", "value": "3.1%", "detail": "-0.4%", "tone": "down", "progress": 31}
       ]
     },
     {
       "type": "chart",
-      "kind": "bar",
+      "kind": "line",
       "title": "Signups",
-      "labels": ["Mon", "Tue", "Wed", "Thu", "Fri"],
-      "values": [12, 18, 15, 24, 21]
+      "subtitle": "Last six months",
+      "labels": ["Jan", "Feb", "Mar", "Apr", "May", "Jun"],
+      "values": [12, 18, 15, 24, 21, 30],
+      "target": 27,
+      "annotations": [{"label": "Campaign", "x": "Apr", "y": 24}]
     },
     {
-      "type": "progress",
-      "title": "Progress",
+      "type": "chart",
+      "kind": "donut",
+      "title": "Plan mix",
       "items": [
-        {"label": "Build", "value": 72},
-        {"label": "Review", "value": 35, "kind": "ring"},
-        {"label": "Launch", "value": 0.8, "max": 1, "kind": "gauge"}
+        {"label": "Starter", "value": 420},
+        {"label": "Growth", "value": 310},
+        {"label": "Scale", "value": 140},
+        {"label": "Enterprise", "value": 60}
       ]
     },
     {
-      "type": "flow",
-      "title": "Pipeline",
-      "steps": [
-        {"id": "a", "label": "Input"},
-        {"id": "b", "label": "gentui"},
-        {"id": "c", "label": "Text board"}
+      "type": "table",
+      "title": "Service health",
+      "subtitle": "Release 2.4 rollout",
+      "span": 2,
+      "columns": [
+        {"key": "service", "label": "Service"},
+        {"key": "status", "label": "Status", "type": "status", "group": "Health"},
+        {"key": "change", "label": "Change", "type": "delta", "group": "Health"},
+        {"key": "load", "label": "Load", "type": "bar", "max": 100, "group": "Capacity"},
+        {"key": "trend", "label": "Trend", "type": "sparkline", "group": "Capacity"},
+        {"key": "tier", "label": "Tier", "type": "badge"}
       ],
-      "edges": [
-        {"from": "a", "to": "b"},
-        {"from": "b", "to": "c"}
-      ]
+      "rows": [
+        {"service": "Payments", "status": "ok", "change": "+4.2%", "load": 82, "trend": [1, 2, 2, 3, 4], "tier": "core"},
+        {"service": "Search", "status": "pending", "change": "+1.1%", "load": 64, "trend": [2, 2, 3, 3, 3], "tier": "edge"},
+        {"service": "Billing", "status": "failed", "change": "-0.8%", "load": 91, "trend": [4, 3, 4, 2, 1], "tier": "critical"}
+      ],
+      "totals": {"load": 79}
+    },
+    {
+      "type": "text",
+      "style": "info",
+      "title": "Next step",
+      "body": "Billing is over load budget. Roll back release 2.4 on billing before the evening peak.",
+      "action": "Assign an owner in #release",
+      "span": 2
     }
   ]
 }
