@@ -1,6 +1,6 @@
 ---
 name: gentui
-description: Render data, diagrams and summaries as rich terminal text in the chat. Use when the user asks to chart data, show a table, draw a flowchart, render a Mermaid diagram, visualize metrics, build a dashboard, or show a terminal board.
+description: Render data, diagrams and summaries as rich terminal text in the chat. Use when the user asks to chart data, show a table, draw a flowchart, render a Mermaid diagram, visualize metrics, build a dashboard, show a terminal board, or asks for a tldr, tl;dr, make this visual, viz this, render this dense, or highest-bandwidth recap of the preceding answer.
 ---
 
 # gentui
@@ -68,8 +68,23 @@ python3 <skill-dir>/scripts/gentui.py render data.csv --width 80 --chart bar --x
 
 If `--copy` fails, show the error and point the user to the host copy key.
 
+## Visual recap
+
+When the user asks for a tldr, a visual summary or a dense recap of the preceding answer:
+
+1. Identify the source. Use the immediately preceding answer or the content under discussion. If the source is ambiguous, ask in one line.
+2. Extract 3 to 6 load-bearing facts. Drop background, restated ideas and filler.
+3. Map each fact to a block: magnitudes to `chart` (`bar`, `range`, `sparkline`), cross-comparisons to `table`, sequences to `flow` or `timeline`, hierarchy or branching to `flow` edges or `mermaid`, one takeaway to `text`. Use `tiles` for three or four headline numbers.
+4. Order blocks by importance, heaviest insight first.
+5. Run the renderer and show the output using the Workflow steps.
+6. End with one `text` callout that fuses the insight.
+
 ## Style guide
 
+- Lead with the single most compressed block. The first block should convey the core in a few seconds.
+- Keep prose as a caption. Text blocks hold one or two short sentences; the blocks carry the structure.
+- Match the user's language for titles, labels and callouts.
+- Use alignment to encode meaning: the same column, indent or adjacency means the same thing.
 - Pick blocks by the question:
   - KPIs and headline numbers: `tiles` (three or four cards; add `sparkline` or `progress` to a card when it adds context).
   - Trend over time: `chart` `line` (add `target` or `annotations` for goals and events).
@@ -94,6 +109,16 @@ If `--copy` fails, show the error and point the user to the host copy key.
 - Never invent block fields. The renderer rejects unknown fields and gives an error message.
 - Do not add forms, sliders, saved checklists or follow-up buttons. gentui has no state.
 - Use bundled templates as starting points when they fit; print one with `template <name>`.
+
+## Anti-patterns
+
+- Long prose paragraphs in a `text` block that restate the board.
+- "Introduction", "Background" or "Conclusion" sections. Use block titles and `subtitle` instead.
+- Lists of full sentences in a `text` body.
+- Repeating the same idea in more than one block.
+- A tldr followed by prose that restates it.
+- Closing pleasantries or "let me know" lines.
+- Markdown headings nested three or more levels in the reply around the board.
 
 ## Block types
 

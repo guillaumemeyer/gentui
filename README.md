@@ -8,6 +8,8 @@
 
 Render data, diagrams and summaries as plain terminal text in coding agents. GenTUI is a plugin and skill for Grok Build, Claude Code and OpenAI Codex.
 
+GenTUI renders in Python, so panel widths, column alignment, chart scales, axis labels and totals are computed from the input. The same JSON at the same width produces the same bytes on every machine, which makes boards reproducible in transcripts, easy to diff and safe to pin in templates. The renderer validates every field before drawing, so a malformed block fails with the block and field name. Golden tests in `tests/golden/` lock the layout.
+
 It turns compact JSON, CSV or Markdown table data into Unicode or ASCII text:
 
 - titled panels and multi-column boards
@@ -66,6 +68,16 @@ claude plugin install gentui@gentui
 codex plugin marketplace add guillaumemeyer/gentui
 codex plugin add gentui
 ```
+
+### Skills CLI
+
+Install for Claude Code, Codex, Cursor, OpenCode and other agents that support the `skills` CLI:
+
+```bash
+npx skills add guillaumemeyer/gentui
+```
+
+Add `-g` to install globally, or `-a claude-code` to pick a target agent.
 
 ### Standalone skill
 
