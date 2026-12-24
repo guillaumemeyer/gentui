@@ -18,12 +18,23 @@ BLOCK_TYPES = (
     "text",
 )
 
-CHART_KINDS = ("line", "bar", "scatter", "histogram", "sparkline", "range", "waterfall")
+CHART_KINDS = (
+    "line",
+    "bar",
+    "scatter",
+    "histogram",
+    "sparkline",
+    "range",
+    "waterfall",
+    "heatmap",
+    "donut",
+)
 ALIGNMENTS = ("left", "right", "center")
-TABLE_TYPES = ("text", "number")
+TABLE_TYPES = ("text", "number", "delta", "status", "bar", "sparkline", "badge")
 PROGRESS_KINDS = ("bar", "ring", "gauge")
 TONES = ("up", "down", "neutral")
-TEXT_STYLES = ("plain", "note")
+TEXT_STYLES = ("plain", "note", "info", "ok", "warn", "error")
+LAYOUT_COLUMNS = (1, 2, 3, 4)
 
 
 class ValidationError(ValueError):
@@ -36,6 +47,10 @@ def _is_number(value: Any) -> bool:
         and not isinstance(value, bool)
         and math.isfinite(value)
     )
+
+
+def _is_int(value: Any) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
 
 
 def _check_keys(obj: dict[str, Any], allowed: set[str], where: str) -> None:
@@ -61,8 +76,13 @@ def _optional_str(obj: dict[str, Any], key: str, where: str) -> None:
 
 
 def _validate_common(block: dict[str, Any], where: str, extra: set[str]) -> None:
-    _check_keys(block, {"type", "title"} | extra, where)
+    _check_keys(block, {"type", "title", "subtitle", "span"} | extra, where)
     _optional_str(block, "title", where)
+    _optional_str(block, "subtitle", where)
+    if "span" in block:
+        span = block["span"]
+        if not _is_int(span) or not 1 <= span <= 4:
+            raise ValidationError(f"{where}: 'span' must be an integer between 1 and 4")
 
 
 def _validate_values_list(values: Any, where: str, pairs: bool = False) -> int:
@@ -84,21 +104,173 @@ def _validate_values_list(values: Any, where: str, pairs: bool = False) -> int:
     return len(values)
 
 
+def _validate_labels(block: dict[str, Any], where: str) -> None:
+    if "labels" not in block:
+        return
+    labels = block["labels"]
+    if not isinstance(labels, list):
+        raise ValidationError(f"{where}: 'labels' must be a list")
+    for index, label in enumerate(labels):
+        if isinstance(label, bool) or not isinstance(label, (str, int, float)):
+            raise ValidationError(f"{where}: labels[{index}] must be a string or number")
+
+
+def _validate_annotations(block: dict[str, Any], where: str, kind: str) -> None:
+    if "annotations" not in block:
+        return
+    if kind not in ("line", "scatter"):
+        raise ValidationError(f"{where}: 'annotations' is only valid for line and scatter charts")
+    annotations = block["annotations"]
+    if not isinstance(annotations, list):
+        raise ValidationError(f"{where}: 'annotations' must be a list")
+    for index, annotation in enumerate(annotations):
+        item_where = f"{where}.annotations[{index}]"
+        if not isinstance(annotation, dict):
+            raise ValidationError(f"{item_where}: must be an object")
+        _check_keys(annotation, {"label", "x", "y"}, item_where)
+        _require_str(annotation, "label", item_where)
+        if "x" not in annotation:
+            raise ValidationError(f"{item_where}: 'x' is required")
+        x_value = annotation["x"]
+        if isinstance(x_value, str):
+            if not x_value.strip():
+                raise ValidationError(f"{item_where}: 'x' must not be empty")
+        elif isinstance(x_value, int) and not isinstance(x_value, bool) and x_value >= 0:
+            pass
+        else:
+            raise ValidationError(f"{item_where}: 'x' must be a label string or a non-negative integer")
+        if "y" in annotation and not _is_number(annotation["y"]):
+            raise ValidationError(f"{item_where}: 'y' must be a number")
+
+
+def _validate_chart_items(block: dict[str, Any], where: str, kind: str) -> None:
+    items = block["items"]
+    if not isinstance(items, list) or not items:
+        raise ValidationError(f"{where}: 'items' must be a non-empty list")
+    for index, item in enumerate(items):
+        item_where = f"{where}.items[{index}]"
+        if not isinstance(item, dict):
+            raise ValidationError(f"{item_where}: must be an object")
+        if kind == "bar":
+            _check_keys(item, {"label", "value", "tone"}, item_where)
+            _require_str(item, "label", item_where)
+            if not _is_number(item.get("value")):
+                raise ValidationError(f"{item_where}: 'value' must be a number")
+            if "tone" in item and item["tone"] not in TONES:
+                raise ValidationError(f"{item_where}: 'tone' must be one of {', '.join(TONES)}")
+        elif kind == "donut":
+            _check_keys(item, {"label", "value"}, item_where)
+            _require_str(item, "label", item_where)
+            if not _is_number(item.get("value")) or item["value"] <= 0:
+                raise ValidationError(f"{item_where}: 'value' must be a positive number")
+        else:
+            _check_keys(item, {"label", "value"}, item_where)
+            _require_str(item, "label", item_where)
+            if not _is_number(item.get("value")):
+                raise ValidationError(f"{item_where}: 'value' must be a number")
+
+
+def _validate_heatmap(block: dict[str, Any], where: str) -> None:
+    for field in ("labels", "series", "items", "bins", "height", "target", "annotations", "stacked", "show_share"):
+        if field in block:
+            raise ValidationError(f"{where}: '{field}' is not valid for heatmap charts")
+    rows = block.get("rows")
+    if not isinstance(rows, list) or not rows:
+        raise ValidationError(f"{where}: heatmap needs a non-empty 'rows' list")
+    for index, row in enumerate(rows):
+        if not isinstance(row, str) or not row.strip():
+            raise ValidationError(f"{where}: rows[{index}] must be a non-empty string")
+    columns = block.get("columns")
+    if not isinstance(columns, list) or not columns:
+        raise ValidationError(f"{where}: heatmap needs a non-empty 'columns' list")
+    for index, column in enumerate(columns):
+        if not isinstance(column, str) or not column.strip():
+            raise ValidationError(f"{where}: columns[{index}] must be a non-empty string")
+    values = block.get("values")
+    if not isinstance(values, list) or len(values) != len(rows):
+        raise ValidationError(f"{where}: 'values' must have one list per heatmap row")
+    for row_index, row in enumerate(values):
+        if not isinstance(row, list) or len(row) != len(columns):
+            raise ValidationError(f"{where}: values[{row_index}] must have one number per column")
+        for column_index, value in enumerate(row):
+            if not _is_number(value):
+                raise ValidationError(f"{where}: values[{row_index}][{column_index}] must be a number")
+
+
+def _validate_donut(block: dict[str, Any], where: str) -> None:
+    for field in ("series", "bins", "height", "target", "annotations", "stacked", "show_share"):
+        if field in block:
+            raise ValidationError(f"{where}: '{field}' is not valid for donut charts")
+    if "items" in block:
+        if "values" in block:
+            raise ValidationError(f"{where}: use 'items' or 'values', not both")
+        _validate_chart_items(block, where, "donut")
+        return
+    values = block.get("values")
+    if values is None:
+        raise ValidationError(f"{where}: donut needs 'items' or 'values'")
+    _validate_values_list(values, where)
+    for index, value in enumerate(values):
+        if value <= 0:
+            raise ValidationError(f"{where}: values[{index}] must be a positive number")
+    if "labels" in block and len(block["labels"]) != len(values):
+        raise ValidationError(
+            f"{where}: 'labels' length {len(block['labels'])} does not match values length {len(values)}"
+        )
+
+
 def _validate_chart(block: dict[str, Any], where: str) -> None:
-    _validate_common(block, where, {"kind", "labels", "series", "values", "items", "bins", "height"})
+    _validate_common(
+        block,
+        where,
+        {
+            "kind",
+            "labels",
+            "series",
+            "values",
+            "items",
+            "bins",
+            "height",
+            "target",
+            "annotations",
+            "stacked",
+            "show_share",
+            "rows",
+            "columns",
+        },
+    )
     kind = block.get("kind")
     if kind not in CHART_KINDS:
         raise ValidationError(f"{where}: 'kind' must be one of {', '.join(CHART_KINDS)}")
+    _validate_labels(block, where)
+
+    if kind == "heatmap":
+        _validate_heatmap(block, where)
+        return
+    if kind == "donut":
+        _validate_donut(block, where)
+        return
+    if "rows" in block or "columns" in block:
+        raise ValidationError(f"{where}: 'rows' and 'columns' are only valid for heatmap charts")
+
+    if "target" in block:
+        if kind not in ("line", "scatter", "bar"):
+            raise ValidationError(f"{where}: 'target' is only valid for line, bar and scatter charts")
+        if not _is_number(block["target"]):
+            raise ValidationError(f"{where}: 'target' must be a number")
+    _validate_annotations(block, where, kind)
+    if "stacked" in block:
+        if kind != "bar":
+            raise ValidationError(f"{where}: 'stacked' is only valid for bar charts")
+        if not isinstance(block["stacked"], bool):
+            raise ValidationError(f"{where}: 'stacked' must be true or false")
+    if "show_share" in block:
+        if kind != "bar":
+            raise ValidationError(f"{where}: 'show_share' is only valid for bar charts")
+        if not isinstance(block["show_share"], bool):
+            raise ValidationError(f"{where}: 'show_share' must be true or false")
+
     pairs = kind == "range"
-
-    if "labels" in block:
-        labels = block["labels"]
-        if not isinstance(labels, list):
-            raise ValidationError(f"{where}: 'labels' must be a list")
-        for index, label in enumerate(labels):
-            if isinstance(label, bool) or not isinstance(label, (str, int, float)):
-                raise ValidationError(f"{where}: labels[{index}] must be a string or number")
-
     series = block.get("series")
     values = block.get("values")
     items = block.get("items")
@@ -124,25 +296,26 @@ def _validate_chart(block: dict[str, Any], where: str) -> None:
         raise ValidationError(f"{where}: 'series', 'values' or 'items' is required")
 
     if items is not None:
-        if kind != "waterfall":
-            raise ValidationError(f"{where}: 'items' is only valid for waterfall charts")
+        if kind not in ("waterfall", "bar"):
+            raise ValidationError(f"{where}: 'items' is only valid for bar and waterfall charts")
         if series is not None or values is not None:
             raise ValidationError(f"{where}: use 'items' or 'values', not both")
-        if not isinstance(items, list) or not items:
-            raise ValidationError(f"{where}: 'items' must be a non-empty list")
-        for index, item in enumerate(items):
-            item_where = f"{where}.items[{index}]"
-            if not isinstance(item, dict):
-                raise ValidationError(f"{item_where}: must be an object")
-            _check_keys(item, {"label", "value"}, item_where)
-            _require_str(item, "label", item_where)
-            if not _is_number(item.get("value")):
-                raise ValidationError(f"{item_where}: 'value' must be a number")
+        _validate_chart_items(block, where, kind)
     elif kind == "waterfall":
         if values is None:
             raise ValidationError(f"{where}: waterfall needs 'values' or 'items'")
         if "labels" in block and len(block["labels"]) != lengths[0]:
             raise ValidationError(f"{where}: 'labels' length must match 'values'")
+
+    if kind == "bar" and block.get("stacked"):
+        if series is None:
+            raise ValidationError(f"{where}: 'stacked' needs 'series'")
+        for index, entry in enumerate(block["series"]):
+            for value_index, value in enumerate(entry["values"]):
+                if value < 0:
+                    raise ValidationError(
+                        f"{where}: series[{index}].values[{value_index}] must not be negative for stacked bars"
+                    )
 
     if "labels" in block and lengths:
         label_count = len(block["labels"])
@@ -156,12 +329,12 @@ def _validate_chart(block: dict[str, Any], where: str) -> None:
     if "bins" in block:
         if kind != "histogram":
             raise ValidationError(f"{where}: 'bins' is only valid for histogram charts")
-        if not isinstance(block["bins"], int) or isinstance(block["bins"], bool):
+        if not _is_int(block["bins"]):
             raise ValidationError(f"{where}: 'bins' must be an integer")
         if not 2 <= block["bins"] <= 20:
             raise ValidationError(f"{where}: 'bins' must be between 2 and 20")
     if "height" in block:
-        if not isinstance(block["height"], int) or isinstance(block["height"], bool):
+        if not _is_int(block["height"]):
             raise ValidationError(f"{where}: 'height' must be an integer")
         if not 3 <= block["height"] <= 20:
             raise ValidationError(f"{where}: 'height' must be between 3 and 20")
@@ -176,22 +349,47 @@ def _validate_columns(block: dict[str, Any], where: str) -> list[str]:
         col_where = f"{where}.columns[{index}]"
         if not isinstance(column, dict):
             raise ValidationError(f"{col_where}: must be an object")
-        _check_keys(column, {"key", "label", "align", "type"}, col_where)
+        _check_keys(column, {"key", "label", "align", "type", "group", "max"}, col_where)
         key = _require_str(column, "key", col_where)
         if key in keys:
             raise ValidationError(f"{col_where}: duplicate key '{key}'")
         keys.append(key)
         _optional_str(column, "label", col_where)
+        _optional_str(column, "group", col_where)
         if "align" in column and column["align"] not in ALIGNMENTS:
             raise ValidationError(f"{col_where}: 'align' must be one of {', '.join(ALIGNMENTS)}")
         if "type" in column and column["type"] not in TABLE_TYPES:
             raise ValidationError(f"{col_where}: 'type' must be one of {', '.join(TABLE_TYPES)}")
+        if "max" in column:
+            if column.get("type") != "bar":
+                raise ValidationError(f"{col_where}: 'max' is only valid for bar columns")
+            if not _is_number(column["max"]) or column["max"] <= 0:
+                raise ValidationError(f"{col_where}: 'max' must be a positive number")
     return keys
+
+
+def _validate_cell_value(column_type: str, value: Any, where: str) -> None:
+    if value is None:
+        return
+    if column_type == "sparkline":
+        if not isinstance(value, list) or not value:
+            raise ValidationError(f"{where}: must be a non-empty list of numbers")
+        for index, item in enumerate(value):
+            if not _is_number(item):
+                raise ValidationError(f"{where}[{index}]: must be a number")
+        return
+    if not isinstance(value, (str, int, float, bool)):
+        raise ValidationError(f"{where}: must be a scalar value")
+    if isinstance(value, float) and not math.isfinite(value):
+        raise ValidationError(f"{where}: must be finite")
 
 
 def _validate_table(block: dict[str, Any], where: str) -> None:
     _validate_common(block, where, {"columns", "rows", "totals", "max_rows", "total_label"})
-    keys = set(_validate_columns(block, where))
+    columns = block.get("columns")
+    keys = _validate_columns(block, where)
+    column_types = {column["key"]: column.get("type", "text") for column in columns}
+    key_set = set(keys)
     rows = block.get("rows")
     if not isinstance(rows, list):
         raise ValidationError(f"{where}: 'rows' must be a list")
@@ -199,29 +397,25 @@ def _validate_table(block: dict[str, Any], where: str) -> None:
         row_where = f"{where}.rows[{index}]"
         if not isinstance(row, dict):
             raise ValidationError(f"{row_where}: must be an object")
-        unknown = sorted(set(row) - keys)
+        unknown = sorted(set(row) - key_set)
         if unknown:
             raise ValidationError(
                 f"{row_where}: unknown column(s): {', '.join(unknown)}"
             )
         for key, value in row.items():
-            if value is not None and not isinstance(value, (str, int, float, bool)):
-                raise ValidationError(f"{row_where}.{key}: must be a scalar value")
-            if isinstance(value, float) and not math.isfinite(value):
-                raise ValidationError(f"{row_where}.{key}: must be finite")
+            _validate_cell_value(column_types[key], value, f"{row_where}.{key}")
     if "totals" in block:
         totals = block["totals"]
         if not isinstance(totals, dict):
             raise ValidationError(f"{where}: 'totals' must be an object")
-        unknown = sorted(set(totals) - keys)
+        unknown = sorted(set(totals) - key_set)
         if unknown:
             raise ValidationError(f"{where}: totals has unknown column(s): {', '.join(unknown)}")
         for key, value in totals.items():
-            if value is not None and not isinstance(value, (str, int, float, bool)):
-                raise ValidationError(f"{where}.totals.{key}: must be a scalar value")
+            _validate_cell_value(column_types[key], value, f"{where}.totals.{key}")
     if "max_rows" in block:
         value = block["max_rows"]
-        if not isinstance(value, int) or isinstance(value, bool) or not 1 <= value <= 1000:
+        if not _is_int(value) or not 1 <= value <= 1000:
             raise ValidationError(f"{where}: 'max_rows' must be an integer between 1 and 1000")
     _optional_str(block, "total_label", where)
 
@@ -327,7 +521,7 @@ def _validate_progress(block: dict[str, Any], where: str) -> None:
         _validate_progress_item(
             block,
             where,
-            {"type", "title", "label", "value", "max", "kind"},
+            {"type", "title", "subtitle", "span", "label", "value", "max", "kind"},
         )
 
 
@@ -340,7 +534,7 @@ def _validate_tiles(block: dict[str, Any], where: str) -> None:
         item_where = f"{where}.items[{index}]"
         if not isinstance(item, dict):
             raise ValidationError(f"{item_where}: must be an object")
-        _check_keys(item, {"label", "value", "detail", "tone"}, item_where)
+        _check_keys(item, {"label", "value", "detail", "tone", "sparkline", "progress"}, item_where)
         _require_str(item, "label", item_where)
         value = item.get("value")
         if isinstance(value, bool) or not isinstance(value, (str, int, float)):
@@ -350,6 +544,16 @@ def _validate_tiles(block: dict[str, Any], where: str) -> None:
         _optional_str(item, "detail", item_where)
         if "tone" in item and item["tone"] not in TONES:
             raise ValidationError(f"{item_where}: 'tone' must be one of {', '.join(TONES)}")
+        if "sparkline" in item:
+            sparkline = item["sparkline"]
+            if not isinstance(sparkline, list) or not sparkline:
+                raise ValidationError(f"{item_where}: 'sparkline' must be a non-empty list of numbers")
+            for number_index, number in enumerate(sparkline):
+                if not _is_number(number):
+                    raise ValidationError(f"{item_where}: sparkline[{number_index}] must be a number")
+        if "progress" in item:
+            if not _is_number(item["progress"]) or not 0 <= item["progress"] <= 100:
+                raise ValidationError(f"{item_where}: 'progress' must be a number between 0 and 100")
 
 
 def _validate_sources(block: dict[str, Any], where: str) -> None:
@@ -363,8 +567,9 @@ def _validate_mermaid(block: dict[str, Any], where: str) -> None:
 
 
 def _validate_text(block: dict[str, Any], where: str) -> None:
-    _validate_common(block, where, {"body", "style"})
+    _validate_common(block, where, {"body", "style", "action"})
     _require_str(block, "body", where, allow_empty=True)
+    _optional_str(block, "action", where)
     if "style" in block and block["style"] not in TEXT_STYLES:
         raise ValidationError(f"{where}: 'style' must be one of {', '.join(TEXT_STYLES)}")
 
@@ -401,13 +606,31 @@ def validate_document(data: Any) -> dict[str, Any]:
     if not isinstance(data, dict):
         raise ValidationError("input must be a JSON object")
     if "blocks" in data:
-        _check_keys(data, {"title", "blocks"}, "board")
+        _check_keys(data, {"title", "subtitle", "blocks", "layout"}, "board")
         _optional_str(data, "title", "board")
+        _optional_str(data, "subtitle", "board")
+        layout = data.get("layout")
+        columns = 1
+        if layout is not None:
+            if not isinstance(layout, dict):
+                raise ValidationError("board: 'layout' must be an object")
+            _check_keys(layout, {"columns"}, "board.layout")
+            if "columns" in layout:
+                value = layout["columns"]
+                if not _is_int(value) or value not in LAYOUT_COLUMNS:
+                    raise ValidationError(
+                        "board.layout: 'columns' must be an integer between 1 and 4"
+                    )
+                columns = value
         blocks = data["blocks"]
         if not isinstance(blocks, list) or not blocks:
             raise ValidationError("board: 'blocks' must be a non-empty list")
         for index, block in enumerate(blocks):
             validate_block(block, index)
+            if isinstance(block, dict) and "span" in block and block["span"] > columns:
+                raise ValidationError(
+                    f"blocks[{index}]: 'span' {block['span']} exceeds layout columns {columns}"
+                )
         return data
     if "type" in data:
         validate_block(data)

@@ -87,7 +87,8 @@ class BlockTests(unittest.TestCase):
         }
         branch_text = render(branch, 80)
         self.assertIn("├─ yes ─▶ Left", branch_text)
-        self.assertIn("└─ no ─▶ Right", branch_text)
+        self.assertIn("└─ no  ─▶ Right", branch_text)
+        self.assertIn("╭─ 1 ─", branch_text)
 
     def test_flow_edge_to_non_next_step(self):
         block = {
@@ -140,15 +141,17 @@ class BlockTests(unittest.TestCase):
             ],
         }
         wide = render(block, 100)
-        self.assertEqual(wide.count("╭"), 3)
-        self.assertEqual(len(wide.splitlines()), 5)
+        self.assertEqual(wide.count("╭"), 4)
+        self.assertEqual(len(wide.splitlines()), 8)
+        self.assertIn("─────", wide)
         narrow = render(block, 20)
         self.assertGreater(narrow.count("╭"), 1)
         assert_fits(self, narrow, 20)
 
     def test_text_styles(self):
         plain = render({"type": "text", "body": "hello world"}, 80)
-        self.assertEqual(plain, "hello world\n")
+        self.assertIn("hello world", plain)
+        self.assertTrue(plain.startswith("╭"))
         note = render({"type": "text", "style": "note", "body": "hello"}, 80)
         self.assertIn("│ hello", note)
         ascii_note = render({"type": "text", "style": "note", "body": "hello"}, 80, ascii_mode=True)
@@ -207,6 +210,116 @@ class BlockTests(unittest.TestCase):
     def test_deterministic(self):
         block = {"type": "flow", "steps": [{"label": "A"}, {"label": "B"}], "edges": [{"from": "0", "to": "1"}]}
         self.assertEqual(render(block, 60), render(block, 60))
+
+
+class NewBlockTests(unittest.TestCase):
+    def test_callout_styles(self):
+        markers = {
+            "info": ("ℹ", "INFO", "i"),
+            "ok": ("✓", "OK", "+"),
+            "warn": ("!", "WARN", "!"),
+            "error": ("✗", "ERROR", "x"),
+        }
+        for style, (plain_marker, label, ascii_marker) in markers.items():
+            with self.subTest(style=style):
+                block = {
+                    "type": "text",
+                    "style": style,
+                    "body": "Message text",
+                    "action": "Do the thing",
+                }
+                plain = render(block, 60)
+                self.assertIn(plain_marker, plain)
+                self.assertIn(label, plain)
+                self.assertIn("→ Do the thing", plain)
+                emoji_text = render(block, 60, emoji=True)
+                self.assertIn("│", emoji_text)
+                ascii_text = render(block, 60, ascii_mode=True)
+                self.assertIn(ascii_marker, ascii_text)
+                self.assertIn("-> Do the thing", ascii_text)
+                assert_fits(self, emoji_text, 60)
+                assert_no_ansi(self, plain)
+                assert_no_ansi(self, emoji_text)
+
+    def test_callout_full_and_narrow_widths(self):
+        for style in ("info", "ok", "warn", "error"):
+            block = {
+                "type": "text",
+                "style": style,
+                "title": "T",
+                "body": "A long body that wraps across several lines " * 3,
+                "action": "An action that also wraps across lines " * 2,
+            }
+            for width in (12, 24, 40, 80):
+                for ascii_mode in (False, True):
+                    text = render(block, width, ascii_mode=ascii_mode, emoji=True)
+                    assert_fits(self, text, width)
+
+    def test_tiles_equal_heights_and_extras(self):
+        block = {
+            "type": "tiles",
+            "items": [
+                {"label": "Short", "value": 1, "detail": "+1%", "tone": "up", "progress": 50},
+                {"label": "Long label here", "value": "$120,000", "detail": "a much longer detail", "tone": "down", "sparkline": [1, 2, 5, 3, 8]},
+            ],
+        }
+        text = render(block, 80, emoji=False)
+        lines = text.splitlines()
+        bottom_lines = [line for line in lines if line.count("╰") == 2]
+        self.assertTrue(bottom_lines)
+        self.assertIn("█", text)
+        self.assertIn("▁", text)
+        self.assertIn("50%", text)
+        assert_fits(self, text, 80)
+
+    def test_timeline_date_alignment(self):
+        block = {
+            "type": "timeline",
+            "items": [
+                {"date": "Jan", "title": "Short date"},
+                {"date": "2026-01-06", "title": "Long date"},
+            ],
+        }
+        text = render(block, 60)
+        lines = text.splitlines()
+        short_line = next(line for line in lines if "Short date" in line)
+        long_line = next(line for line in lines if "Long date" in line)
+        self.assertEqual(short_line.index("Short date"), long_line.index("Long date"))
+
+    def test_flow_numbering_and_branch_alignment(self):
+        block = {
+            "type": "flow",
+            "steps": [
+                {"id": "a", "label": "Start"},
+                {"id": "b", "label": "Left"},
+                {"id": "c", "label": "Right"},
+            ],
+            "edges": [
+                {"from": "a", "to": "b", "label": "yes"},
+                {"from": "a", "to": "c", "label": "no"},
+            ],
+        }
+        text = render(block, 80)
+        self.assertIn("╭─ 1 ─", text)
+        lines = text.splitlines()
+        branch_lines = [line for line in lines if "▶ Left" in line or "▶ Right" in line]
+        self.assertTrue(branch_lines)
+        positions = [line.index("▶") for line in branch_lines]
+        self.assertEqual(len(set(positions)), 1)
+        self.assertIn("├─ yes ─▶ Left", text)
+        self.assertIn("└─ no  ─▶ Right", text)
+
+    def test_subtitle_on_blocks(self):
+        block = {
+            "type": "table",
+            "title": "Table",
+            "subtitle": "One line summary",
+            "columns": [{"key": "a"}],
+            "rows": [{"a": "x"}],
+        }
+        text = render(block, 60)
+        self.assertIn("─ Table ", text)
+        self.assertIn("One line summary", text)
 
 
 if __name__ == "__main__":

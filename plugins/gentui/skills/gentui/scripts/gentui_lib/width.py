@@ -106,12 +106,16 @@ def display_width(text: str) -> int:
 
 
 def truncate(text: str, limit: int, ellipsis: str = "…") -> str:
-    """Fit text inside limit cells, adding an ellipsis when it is cut."""
+    """Fit text inside limit cells, adding an ellipsis when it is cut.
+
+    Text that already fits keeps any ANSI styling. Text that is cut loses
+    styling because escape sequences inside the cut cannot be balanced safely.
+    """
     if limit <= 0:
         return ""
-    text = strip_ansi(text)
     if display_width(text) <= limit:
         return text
+    text = strip_ansi(text)
     ellipsis = strip_ansi(ellipsis)
     ell_width = display_width(ellipsis)
     if ell_width >= limit:

@@ -11,8 +11,23 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from .canvas import BOX_STYLE_NAMES
+from .mermaid_adapter import render_mermaid
 from .render import render_document
-from .schema import ValidationError
+from .schema import ValidationError, validate_document
+from .tabular import detect_format, parse_tabular, table_to_chart
+from .theme import COLOR_MODES, THEME_NAMES, Theme, theme_from_env
+
+TEMPLATE_DIR = Path(__file__).resolve().parents[2] / "templates"
+TEMPLATE_INFO = {
+    "dashboard": "KPI tiles, trend, breakdown and table in a two-column layout",
+    "weekly-report": "Week-over-week KPIs, bar target, progress and notes",
+    "comparison": "Grouped columns, delta and status cells, stacked bars",
+    "project-plan": "Milestones, progress, numbered flow and tiles",
+    "release-notes": "Status callouts, badges, metrics and checklist",
+    "incident-summary": "Severity callout, timeline, status table and trend",
+    "showcase": "Every block type and chart kind on one board",
+}
 
 
 def detect_width() -> int:
@@ -99,8 +114,12 @@ def copy_to_clipboard(text: str) -> tuple[bool, str]:
     return False, "; ".join(errors) or "no clipboard tool available"
 
 
-def _add_common(parser: argparse.ArgumentParser, allow_emoji: bool = True) -> None:
-    parser.add_argument("input", help="JSON file path, or - for stdin")
+def _add_output_options(
+    parser: argparse.ArgumentParser,
+    *,
+    allow_emoji: bool = True,
+    allow_panel: bool = True,
+) -> None:
     parser.add_argument("--width", type=int, default=None, help="output width in cells (default: COLUMNS or 80)")
     parser.add_argument("--ascii", action="store_true", help="use ASCII-only output")
     if allow_emoji:
@@ -110,25 +129,89 @@ def _add_common(parser: argparse.ArgumentParser, allow_emoji: bool = True) -> No
             default=True,
             help="use emoji color accents (default); --no-emoji disables them",
         )
+    if allow_panel:
+        parser.add_argument(
+            "--style",
+            choices=BOX_STYLE_NAMES,
+            default="round",
+            help="panel border style (default: round)",
+        )
+        spacing_group = parser.add_mutually_exclusive_group()
+        spacing_group.add_argument("--compact", action="store_true", help="tight spacing with no blank lines between panels")
+        spacing_group.add_argument("--cozy", action="store_true", help="airy spacing with padded panels")
+    parser.add_argument(
+        "--theme",
+        choices=THEME_NAMES,
+        default=None,
+        help="enable ANSI palette theme (default: plain; env: GENTUI_THEME)",
+    )
+    parser.add_argument(
+        "--color-mode",
+        choices=COLOR_MODES,
+        default=None,
+        help="ANSI color depth for themes (default: auto)",
+    )
+    parser.add_argument("--no-color", action="store_true", help="disable ANSI themes")
     parser.add_argument("--copy", action="store_true", help="also copy the rendered output to the clipboard")
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="gentui.py",
-        description="Render compact JSON blocks and Mermaid diagrams as terminal text.",
+        description="Render compact JSON blocks, tabular data and Mermaid diagrams as terminal text.",
     )
     subparsers = parser.add_subparsers(dest="command", required=True)
-    render_parser = subparsers.add_parser("render", help="render a block or board JSON file")
-    _add_common(render_parser)
+
+    render_parser = subparsers.add_parser("render", help="render a block, board, CSV or Markdown table")
+    render_parser.add_argument("input", help="JSON, CSV or Markdown table file path, or - for stdin")
+    _add_output_options(render_parser)
+    render_parser.add_argument(
+        "--chart",
+        default=None,
+        help="render CSV/Markdown data as a chart kind: bar, line, scatter or donut",
+    )
+    render_parser.add_argument("--x", default=None, help="label column for --chart")
+    render_parser.add_argument(
+        "--y",
+        action="append",
+        default=None,
+        help="numeric value column for --chart (repeat for multiple series)",
+    )
+    render_parser.add_argument("--title", default=None, help="title for CSV or Markdown input")
+
     mermaid_parser = subparsers.add_parser("mermaid", help="render a Mermaid source file")
-    _add_common(mermaid_parser, allow_emoji=False)
+    mermaid_parser.add_argument("input", help="Mermaid file path, or - for stdin")
+    _add_output_options(mermaid_parser, allow_emoji=False, allow_panel=False)
+
+    demo_parser = subparsers.add_parser("demo", help="render the showcase board with every block type")
+    _add_output_options(demo_parser)
+
+    template_parser = subparsers.add_parser("template", help="list templates or print one as JSON")
+    template_parser.add_argument("name", help="template name, or 'list'")
     return parser
 
 
-def _load_document(command: str, raw: str) -> dict[str, Any]:
-    if command == "mermaid":
-        return {"type": "mermaid", "source": raw}
+def _resolve_theme(args: argparse.Namespace, parser: argparse.ArgumentParser) -> Theme | None:
+    try:
+        return theme_from_env(
+            getattr(args, "theme", None),
+            disabled=bool(getattr(args, "no_color", False)),
+            mode=getattr(args, "color_mode", None),
+        )
+    except ValueError as error:
+        parser.error(str(error))
+        return None
+
+
+def _spacing(args: argparse.Namespace) -> str:
+    if getattr(args, "compact", False):
+        return "compact"
+    if getattr(args, "cozy", False):
+        return "cozy"
+    return "normal"
+
+
+def _load_json(raw: str) -> dict[str, Any]:
     try:
         data = json.loads(raw)
     except json.JSONDecodeError as error:
@@ -138,25 +221,114 @@ def _load_document(command: str, raw: str) -> dict[str, Any]:
     return data
 
 
+def _render_input(args: argparse.Namespace, raw: str, theme: Theme | None) -> str:
+    if detect_format(raw) != "json":
+        if args.chart and (not args.x or not args.y):
+            raise ValidationError("--chart needs --x and --y columns")
+        if not args.chart and (args.x or args.y):
+            raise ValidationError("'--x' and '--y' require '--chart'")
+        table = parse_tabular(raw, title=args.title)
+        if args.chart:
+            document = table_to_chart(table, args.chart, args.x, args.y, title=args.title)
+        else:
+            document = table
+    else:
+        if args.chart or args.x or args.y:
+            raise ValidationError("--chart, --x and --y only apply to CSV or Markdown table input")
+        if args.title:
+            raise ValidationError("--title only applies to CSV or Markdown table input")
+        document = _load_json(raw)
+    return render_document(
+        document,
+        width=args._width,
+        ascii_mode=bool(args.ascii),
+        emoji=bool(getattr(args, "emoji", False)),
+        style=getattr(args, "style", "round"),
+        spacing=_spacing(args),
+        theme=theme,
+    )
+
+
+def _template_names() -> list[str]:
+    if not TEMPLATE_DIR.is_dir():
+        return []
+    return sorted(path.stem for path in TEMPLATE_DIR.glob("*.json"))
+
+
+def _run_template(name: str) -> int:
+    names = _template_names()
+    if name == "list":
+        for template_name in names:
+            description = TEMPLATE_INFO.get(template_name, "")
+            print(f"{template_name:16} {description}".rstrip())
+        return 0
+    if name not in names:
+        print(
+            f"gentui: unknown template '{name}'. Available: {', '.join(names) or 'none'}",
+            file=sys.stderr,
+        )
+        return 1
+    raw = (TEMPLATE_DIR / f"{name}.json").read_text(encoding="utf-8")
+    sys.stdout.write(raw if raw.endswith("\n") else raw + "\n")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+    if args.command == "template":
+        return _run_template(args.name)
     if args.width is not None and args.width <= 0:
         parser.error("--width must be positive")
-    width = args.width if args.width is not None else detect_width()
-    try:
-        raw = _read_input(args.input)
-    except OSError as error:
-        print(f"gentui: cannot read {args.input}: {error}", file=sys.stderr)
-        return 1
-    try:
-        document = _load_document(args.command, raw)
-        ascii_mode = bool(args.ascii)
-        emoji = bool(getattr(args, "emoji", False))
-        output = render_document(document, width=width, ascii_mode=ascii_mode, emoji=emoji)
-    except ValidationError as error:
-        print(f"gentui: {error}", file=sys.stderr)
-        return 1
+    args._width = args.width if args.width is not None else detect_width()
+    theme = _resolve_theme(args, parser)
+
+    if args.command == "mermaid":
+        try:
+            raw = _read_input(args.input)
+        except OSError as error:
+            print(f"gentui: cannot read {args.input}: {error}", file=sys.stderr)
+            return 1
+        lines = render_mermaid(
+            {"type": "mermaid", "source": raw},
+            width=args._width,
+            ascii_mode=bool(args.ascii),
+            theme=theme,
+        )
+        output = "\n".join(lines) + "\n" if lines else ""
+    elif args.command == "demo":
+        path = TEMPLATE_DIR / "showcase.json"
+        try:
+            raw = path.read_text(encoding="utf-8")
+        except OSError as error:
+            print(f"gentui: cannot read showcase template: {error}", file=sys.stderr)
+            return 1
+        try:
+            document = _load_json(raw)
+            output = render_document(
+                document,
+                width=args._width,
+                ascii_mode=bool(args.ascii),
+                emoji=bool(args.emoji),
+                style=args.style,
+                spacing=_spacing(args),
+                theme=theme,
+            )
+        except ValidationError as error:
+            print(f"gentui: {error}", file=sys.stderr)
+            return 1
+    else:
+        try:
+            raw = _read_input(args.input)
+        except OSError as error:
+            print(f"gentui: cannot read {args.input}: {error}", file=sys.stderr)
+            return 1
+        try:
+            output = _render_input(args, raw, theme)
+        except ValidationError as error:
+            print(f"gentui: {error}", file=sys.stderr)
+            return 1
+
     sys.stdout.write(output)
     sys.stdout.flush()
     if args.copy:
