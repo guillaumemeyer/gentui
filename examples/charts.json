@@ -1,0 +1,29 @@
+{
+  "title": "Chart examples",
+  "blocks": [
+    {
+      "type": "chart",
+      "kind": "line",
+      "title": "Monthly revenue",
+      "labels": ["Jan", "Feb", "Mar", "Apr"],
+      "series": [
+        {"name": "2025", "values": [42, 51, 67, 58]},
+        {"name": "2026", "values": [48, 60, 72, 81]}
+      ]
+    },
+    {
+      "type": "chart",
+      "kind": "scatter",
+      "title": "Ad spend and signups",
+      "labels": ["A", "B", "C", "D"],
+      "series": [{"name": "campaigns", "values": [2, 4, 6, 9]}]
+    },
+    {
+      "type": "chart",
+      "kind": "bar",
+      "title": "Tasks by owner",
+      "labels": ["Ada", "Linus", "Grace"],
+      "values": [12, 8, 15]
+    }
+  ]
+}

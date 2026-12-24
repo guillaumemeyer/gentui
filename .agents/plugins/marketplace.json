@@ -1,0 +1,20 @@
+{
+  "name": "gentui",
+  "interface": {
+    "displayName": "Gentui"
+  },
+  "plugins": [
+    {
+      "name": "gentui",
+      "source": {
+        "source": "local",
+        "path": "./plugins/gentui"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

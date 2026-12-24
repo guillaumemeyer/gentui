@@ -1,0 +1,13 @@
+{
+  "name": "gentui",
+  "version": "0.1.0",
+  "description": "Render compact JSON blocks and Mermaid diagrams as plain terminal text.",
+  "author": {
+    "name": "Guillaume Meyer",
+    "url": "https://github.com/guillaumemeyer"
+  },
+  "homepage": "https://github.com/guillaumemeyer/gentui",
+  "repository": "https://github.com/guillaumemeyer/gentui",
+  "license": "MIT",
+  "keywords": ["terminal", "text-ui", "charts", "tables", "mermaid", "skill"]
+}

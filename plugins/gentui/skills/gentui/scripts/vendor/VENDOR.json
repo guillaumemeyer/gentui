@@ -1,0 +1,8 @@
+{
+  "license_sha256": "895847f94726c654865df83b6a06657c316093dc6960862a1c8cd55132a4a60b",
+  "package": "termaid",
+  "sha256": "df64c539ea3fae666fd6399b24ca69acd7050f2ba9952bf65677b74fa1b65e88",
+  "source": "https://github.com/fasouto/termaid",
+  "tag": "v0.16.0",
+  "version": "0.16.0"
+}

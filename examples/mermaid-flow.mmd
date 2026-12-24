@@ -1,0 +1,6 @@
+graph TD
+  A[Start] --> B{Valid input?}
+  B -->|Yes| C[Render]
+  B -->|No| D[Show error]
+  C --> E[Done]
+  D --> E

@@ -1,0 +1,20 @@
+{
+  "title": "Table example",
+  "blocks": [
+    {
+      "type": "table",
+      "title": "Top regions",
+      "columns": [
+        {"key": "region", "label": "Region"},
+        {"key": "users", "label": "Users", "type": "number"},
+        {"key": "conversion", "label": "Conversion", "align": "right"}
+      ],
+      "rows": [
+        {"region": "North America", "users": 12450, "conversion": "3.1%"},
+        {"region": "Europe", "users": 9800, "conversion": "3.4%"},
+        {"region": "Asia", "users": 15320, "conversion": "3.8%"}
+      ],
+      "totals": {"users": 37570}
+    }
+  ]
+}

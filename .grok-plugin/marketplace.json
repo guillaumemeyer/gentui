@@ -1,0 +1,25 @@
+{
+  "name": "gentui",
+  "description": "Terminal text UI skill for coding agents",
+  "owner": {
+    "name": "Guillaume Meyer",
+    "url": "https://github.com/guillaumemeyer"
+  },
+  "plugins": [
+    {
+      "name": "gentui",
+      "description": "Render compact JSON blocks and Mermaid diagrams as plain terminal text.",
+      "version": "0.1.0",
+      "author": {
+        "name": "Guillaume Meyer",
+        "url": "https://github.com/guillaumemeyer"
+      },
+      "homepage": "https://github.com/guillaumemeyer/gentui",
+      "category": "productivity",
+      "source": {
+        "type": "local",
+        "path": "./plugins/gentui"
+      }
+    }
+  ]
+}

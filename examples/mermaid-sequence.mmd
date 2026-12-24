@@ -1,0 +1,8 @@
+sequenceDiagram
+  participant User
+  participant Agent
+  participant Gentui
+  User->>Agent: Show a chart
+  Agent->>Gentui: render blocks
+  Gentui-->>Agent: terminal text
+  Agent-->>User: fenced text block
