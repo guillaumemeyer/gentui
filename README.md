@@ -29,7 +29,13 @@ Every run is static and deterministic. GenTUI makes no network calls. It needs P
 
 ![GenTUI in a Grok Build session](demo/gentui-demo.gif)
 
-One prompt builds a release dashboard inside a Grok Build session: turned panels in a two-column layout, sparkline tiles, a target line with annotation, a donut, a grouped status table and a callout with an action. The tapes and recording script are in `demo/`, including a deterministic renderer-only clip that also shows the ocean theme.
+One prompt renders the weekly report inside a Grok Build session: metric tiles with sparklines and progress, a target bar chart, goals, a line chart, an info callout and a grouped status table.
+
+The deterministic renderer tour shows more examples with the same bytes on every take:
+
+![GenTUI renderer tour](demo/gentui-demo-render.gif)
+
+A release dashboard in the plain and `ocean` styles, a Mermaid sequence diagram, and a CSV table rendered as a multi-series line chart. The tapes, sample data and recording script are in `demo/`.
 
 ## Install
 

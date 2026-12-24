@@ -20,7 +20,7 @@ Type "y"
 Wait+Screen@20s /Tip:/
 Sleep 400ms
 Show
-Type "Use the gentui skill to render a compact two-column release dashboard at width 80: 3 KPI tiles with sparklines (Revenue $89k +7%, Users 12,450 +18%, Churn 3.1% -0.4%); a signups line chart with target 27 and a Campaign annotation beside a plan-mix donut; a grouped service health table with exactly 3 rows and status, delta, bar, sparkline and badge cells; and a one-line info callout with an action."
+Type "Use the gentui skill to render the weekly-report template at width 80."
 Enter
 Wait+Screen@90s /Worked for/
-Sleep 18s
+Sleep 26s

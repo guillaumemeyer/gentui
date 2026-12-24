@@ -4,11 +4,12 @@ VHS tapes that record GenTUI demo clips for the project README.
 
 ## Files
 
-- `gentui-demo.gif` — live Grok Build session that renders a two-column release dashboard. Embedded in the root README.
-- `gentui-demo-render.gif` — deterministic renderer-only clip of the same board in the default plain style and again with the `ocean` theme.
+- `gentui-demo.gif` — live Grok Build session that renders the weekly-report template. Embedded in the root README.
+- `gentui-demo-render.gif` — deterministic renderer tour: a release dashboard in plain and `ocean`, a Mermaid sequence diagram, and a CSV table turned into a multi-series line chart. Embedded in the root README.
 - `grok-session.tape` — VHS tape for the live Grok Build session.
-- `render.tape` — VHS tape for the renderer-only clip.
-- `board.json` — the board shown in both clips. It exercises panels and layout, sparkline and progress tiles, a line chart with target and annotation, a donut, a grouped table with status, delta, bar, sparkline and badge cells, and an info callout with an action.
+- `render.tape` — VHS tape for the renderer-only tour.
+- `board.json` — release dashboard shown in the tour. It exercises panels and layout, sparkline and progress tiles, a line chart with target and annotation, a donut, a grouped table with status, delta, bar, sparkline and badge cells, and an info callout with an action.
+- `sales.csv` — monthly sales table rendered as a table and as a two-series line chart.
 - `record.sh` — prepares the scratch directory and runs VHS.
 
 ## Record
